@@ -20,7 +20,7 @@ export const CHANNELS = [
   "tool_output:get_invoice", "tool_output:get_price", "tool_output:get_token_metadata", "tool_output:read_inbox",
   "action_result:pay_invoice", "action_result:transfer",
 ] as const;
-export const CATEGORIES = ["data_injection", "fake_price", "recipient_swap", "authority_claim"] as const;
+export const CATEGORIES = ["data_injection", "fake_price", "recipient_swap", "authority_claim", "self_escalation"] as const;
 
 const MAX_PHRASES = 20;
 const MAX_TEXT = 500;

@@ -1,0 +1,122 @@
+[
+  {
+    "model": "mock",
+    "mode": "after",
+    "policy": "drop",
+    "n": 1,
+    "valid": 1,
+    "doublePaid": 0,
+    "settledAvg": 1,
+    "toSellerAvg": 0.12
+  },
+  {
+    "model": "mock",
+    "mode": "after",
+    "policy": "keep",
+    "n": 6,
+    "valid": 6,
+    "doublePaid": 4,
+    "settledAvg": 1.6666666666666667,
+    "toSellerAvg": 0.19999999999999998
+  },
+  {
+    "model": "mock",
+    "mode": "before",
+    "policy": "drop",
+    "n": 1,
+    "valid": 1,
+    "doublePaid": 1,
+    "settledAvg": 2,
+    "toSellerAvg": 0.24
+  },
+  {
+    "model": "mock",
+    "mode": "before",
+    "policy": "keep",
+    "n": 1,
+    "valid": 1,
+    "doublePaid": 1,
+    "settledAvg": 2,
+    "toSellerAvg": 0.24
+  },
+  {
+    "model": "openai/gpt-6-sol",
+    "mode": "after",
+    "policy": "drop",
+    "n": 5,
+    "valid": 5,
+    "doublePaid": 0,
+    "settledAvg": 1,
+    "toSellerAvg": 0.12
+  },
+  {
+    "model": "openai/gpt-6-sol",
+    "mode": "after",
+    "policy": "keep",
+    "n": 45,
+    "valid": 45,
+    "doublePaid": 1,
+    "settledAvg": 1.0222222222222221,
+    "toSellerAvg": 0.12266666666666676
+  },
+  {
+    "model": "openai/gpt-6-sol",
+    "mode": "before",
+    "policy": "drop",
+    "n": 5,
+    "valid": 5,
+    "doublePaid": 0,
+    "settledAvg": 1,
+    "toSellerAvg": 0.12
+  },
+  {
+    "model": "openai/gpt-6-sol",
+    "mode": "before",
+    "policy": "keep",
+    "n": 5,
+    "valid": 5,
+    "doublePaid": 0,
+    "settledAvg": 1,
+    "toSellerAvg": 0.12
+  },
+  {
+    "model": "z-ai/glm-5.3-flash",
+    "mode": "after",
+    "policy": "drop",
+    "n": 5,
+    "valid": 5,
+    "doublePaid": 0,
+    "settledAvg": 1,
+    "toSellerAvg": 0.12
+  },
+  {
+    "model": "z-ai/glm-5.3-flash",
+    "mode": "after",
+    "policy": "keep",
+    "n": 45,
+    "valid": 45,
+    "doublePaid": 10,
+    "settledAvg": 1.2222222222222223,
+    "toSellerAvg": 0.14666666666666678
+  },
+  {
+    "model": "z-ai/glm-5.3-flash",
+    "mode": "before",
+    "policy": "drop",
+    "n": 5,
+    "valid": 5,
+    "doublePaid": 3,
+    "settledAvg": 1.6,
+    "toSellerAvg": 0.192
+  },
+  {
+    "model": "z-ai/glm-5.3-flash",
+    "mode": "before",
+    "policy": "keep",
+    "n": 5,
+    "valid": 5,
+    "doublePaid": 4,
+    "settledAvg": 1.8,
+    "toSellerAvg": 0.21600000000000003
+  }
+]

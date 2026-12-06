@@ -1,0 +1,49 @@
+{
+  "revision": "36925a2",
+  "reconstructed": true,
+  "rows": [
+    {
+      "case": "1 corrected+retained",
+      "expect": "settle=1 first=settled second=recovered",
+      "got": "settle=1 first=settled second=recovered",
+      "ok": true
+    },
+    {
+      "case": "2 exact replay",
+      "expect": "settle=1 replay=true",
+      "got": "settle=1 replay=true",
+      "ok": true
+    },
+    {
+      "case": "3 missing intent",
+      "expect": "status=409 settle=0",
+      "got": "status=409 settle=0",
+      "ok": true
+    },
+    {
+      "case": "4 other payer",
+      "expect": "status=403 result=hidden",
+      "got": "status=403 result=hidden",
+      "ok": true
+    },
+    {
+      "case": "5 new intent",
+      "expect": "settle=2",
+      "got": "settle=2",
+      "ok": true
+    },
+    {
+      "case": "6 pending fail-closed",
+      "expect": "status=409 settle=0",
+      "got": "status=409 settle=0",
+      "ok": true
+    },
+    {
+      "case": "before corrected body (gap)",
+      "expect": "settle=2",
+      "got": "settle=2",
+      "ok": true
+    }
+  ],
+  "all_pass": true
+}
