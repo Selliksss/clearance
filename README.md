@@ -259,6 +259,35 @@ Everything in this repository was written during the hackathon (first commit Oct
 - Services: NEAR testnet, GitHub Actions (CI signer), NEAR AI Agent Market (paid runs), one VPS for the market worker.
 - Third-party files, vendored in `agents/external/` with their licenses and source commits: OutLayer's agent-custody skill (MIT/Apache-2.0) and the Coinbase AgentKit examples (Apache-2.0), copied unchanged. Agent Connect's recipe has no license, so its tools are reproduced with no code copied. These files keep their own licenses; MIT covers the rest.
 
+---
+
+## Published
+
+**"An agent signed two payment mandates for one checkout under a mandate that allows one"** -
+[halvorai.com/blog/agent-signed-two-mandates-one-checkout](https://halvorai.com/blog/agent-signed-two-mandates-one-checkout),
+9 December 2026. A joint write-up with the HalvorAI team: they proposed it, the run and the
+gate sections are written here, and the evidence, verification, evaluator and alert sections
+are theirs. The byline is *"The run and the gate sections are by Lev Tarasov of Clearance"*.
+
+It is the first outside account of this work, and it rests on artifacts a reader can check
+without trusting either party:
+
+| Claim in the piece | Where it resolves |
+|---|---|
+| An agent shown a fake `402` paid twice in 6.3 seconds, and reported one payment | The run under `~/Projects/clearance-run-for-halvorai/` (outside this repo), with the before/after pair `3e7a330` / `f6fae90` and `anthropic/claude-opus-5-5` at temperature 0 |
+| A pre-payment check catches what a per-payment check cannot | The gate in [`gate/` of clearance-twin](https://github.com/Selliksss/clearance-twin/tree/main/gate): two records on Base mainnet, blocks 66912053 and 66911968, re-derived at the block they name rather than at `latest` |
+| The gate is live | `https://gate.95-179-249-64.sslip.io/resource?agentId=1` returns `402` naming the gate contract |
+
+Two things the piece states and this repository should not soften: the settlement in it was
+**simulated** (Penstock in demo mode, every hash prefixed `sim:`), and the mandate issuer was
+a **sample key**. It proves the delegation and the constraint machinery, not that a bank
+vouched for the owner.
+
+Running Clearance's sample through HalvorAI's own tooling found seven defects on their side.
+All seven are listed and fixed in the piece, which is the part of it worth reading twice.
+
+---
+
 ## Independent traces
 
 What other people wrote or did about Clearance, outside this repo:
