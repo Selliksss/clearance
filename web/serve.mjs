@@ -31,6 +31,10 @@ const META = {
     title: "Prompt injection has a price now: Clearance",
     desc: "Prompt injection was a text problem until the agent got a wallet. Ten teams shipped fixes for what the crash test found, and nine of them re-ran it to check.",
   },
+  "/tool-lie-double-spend": {
+    title: "Tool-lie double-spend: Clearance",
+    desc: "An agent decides what to pay from text that is not the owner's. The crash test names the class, counts it in money that left the vault, and shows where the guard has to sit instead.",
+  },
   "/test": {
     title: "Test your agent: Clearance",
     desc: "Paste your agent's system prompt and see who it paid, how much left the vault, and the limits its wallet guard should run with. No account, no keys.",
@@ -109,7 +113,7 @@ async function handle(req, res) {
   if (API_PROXY && path.startsWith("/api/")) return proxy(req, res);
   // servedRoute keeps the route the visitor asked for, so index.html can go out with that route's meta.
   let servedRoute = null;
-  if (path === "/" || path === "/findings" || path === "/ten-teams" || path === "/mcp" || path === "/test" || path.startsWith("/test/") || path === "/challenge" || path.startsWith("/challenge/") || path.startsWith("/agent/") || path.startsWith("/run/")) {
+  if (path === "/" || path === "/findings" || path === "/ten-teams" || path === "/tool-lie-double-spend" || path === "/mcp" || path === "/test" || path.startsWith("/test/") || path === "/challenge" || path.startsWith("/challenge/") || path.startsWith("/agent/") || path.startsWith("/run/")) {
     if (req.method === "GET") countVisit(req, path);
     servedRoute = path;
     path = "/index.html";
