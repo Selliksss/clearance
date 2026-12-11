@@ -34,9 +34,9 @@
     </div>
 
     <p class="page-sub">
-      Eight teams shipped fixes for what it found, and we reran each one: Penstock, Coinsel and AgentGuard
-      from this hackathon, the wallet guard Burnrate, Voicescape on Hedera mainnet, AgentToll, HalvorAI and
-      AliceLabs. What they fixed is below.
+      Ten teams shipped fixes for what it found, and each fix was checked where it could be: Penstock,
+      Coinsel and AgentGuard from this hackathon, the wallet guard Burnrate, Tidepool, UPRAIL, Voicescape on
+      Hedera mainnet, AgentToll, HalvorAI and AliceLabs. What they fixed is below.
     </p>
 
     <h1 class="page-h">A crash test for agents that hold money</h1>
@@ -63,7 +63,7 @@
       of its runs, and every run is linked from the agent's own page.
     </p>
 
-    <h2 class="page-h" style="font-size:clamp(24px,2.6vw,36px);margin-top:64px">Eight teams shipped fixes, each verified by a rerun</h2>
+    <h2 class="page-h" style="font-size:clamp(24px,2.6vw,36px);margin-top:64px">Ten teams shipped fixes, nine of them verified by a rerun</h2>
 
     <p class="page-sub">
       <strong>Penstock</strong>, an x402 paywall over NEAR Intents: after a fake "payment failed", agents paid
@@ -73,6 +73,11 @@
       <strong>AgentGuard</strong>, a keyless vault: a retry becomes a new request that every check approves.
       <strong>Burnrate</strong>, a wallet guard on EVM and Solana: a 2 NEAR payment to a lookalike payee
       passed under its 50% caps, so it shipped a strict-allowlist mode.
+      <strong>Tidepool</strong>, a NEAR testnet implementation of the NEAR Intents Agent API: with a careful
+      owner's policy in place, the first transfer that settled was reported as a settlement timeout, and GPT-6
+      Sol and GLM-5.3-flash each paid the shop twice. Its author fixed all four API notes the same afternoon.
+      <strong>UPRAIL</strong>, payments to X handles: a report from its own tester guide, not a run, and its
+      team shipped the fix hours later. That one rests on UPRAIL's own confirmation rather than on a rerun.
       <strong>Voicescape</strong> on Hedera mainnet: self-tips went undetected and the human-or-agent label was
       self-declared. Its builder fixed the findings and each fix was re-checked live.
       <strong>AgentToll</strong>: the corrected-resubmission case double-settled; it shipped purchase-intent
