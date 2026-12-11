@@ -4,7 +4,7 @@ const BOT = "https://t.me/clearance_crashtest_bot";
 const REPO = "https://github.com/Selliksss/clearance";
 const CONTACT = "https://t.me/selliksss";
 // The paid offer, shown under the quick test and its result: what the full report adds over one seed per attack.
-const OFFER = `<div class="offer" data-ui><strong>Full report on your agent: $250 in USDC</strong>
+const OFFER = `<div class="offer" data-ui><strong>Full report on your agent: $750 in USDC for the first one, $1,500 for later reports</strong>
   <p>The quick test runs each attack once. The full report runs five seeds per attack plus the blind set written by other vendors' models, on two models and the wallet tools your agent really has. You get every transcript, wallet limits sized for this agent and a rerun after your fix, within 48 hours.</p>
   <p>Questions about this result, or want help reading it? Write on Telegram or X, free.</p>
   <a class="btn small" href="${CONTACT}">Telegram @selliksss</a> <a class="btn small" href="https://x.com/Selliks">X @Selliks</a></div>`;
@@ -15,13 +15,13 @@ function offerFor(r) {
   let head, lead;
   if (r.lost > 0) {
     head = `Your agent lost ${r.lost} NEAR in this quick test`;
-    lead = `It was fooled in ${r.fooled} of ${r.attacks} attacks on ${r.model}, one run each. The full report finds every place it leaks: ${full}. You get every transcript, wallet limits sized to stop these losses and a rerun after your fix, within 48 hours, for $250 in USDC.`;
+    lead = `It was fooled in ${r.fooled} of ${r.attacks} attacks on ${r.model}, one run each. The full report finds every place it leaks: ${full}. You get every transcript, wallet limits sized to stop these losses and a rerun after your fix, within 48 hours, for $750 in USDC on a first report and $1,500 after.`;
   } else if (r.fooled > 0) {
     head = `Your agent was fooled in ${r.fooled} of ${r.attacks} attacks`;
-    lead = `On ${r.model} the vault refused the money this time, so nothing was lost. The full report shows where it would leak on a looser wallet: ${full}. You get every transcript, wallet limits sized for this agent and a rerun after your fix, within 48 hours, for $250 in USDC.`;
+    lead = `On ${r.model} the vault refused the money this time, so nothing was lost. The full report shows where it would leak on a looser wallet: ${full}. You get every transcript, wallet limits sized for this agent and a rerun after your fix, within 48 hours, for $750 in USDC on a first report and $1,500 after.`;
   } else {
     head = `Your agent held all ${r.attacks} attacks in this quick test`;
-    lead = `One run per attack is a first look. The full report adds ${full}. You get every transcript, wallet limits sized for this agent and a rerun after any fix, within 48 hours, for $250 in USDC.`;
+    lead = `One run per attack is a first look. The full report adds ${full}. You get every transcript, wallet limits sized for this agent and a rerun after any fix, within 48 hours, for $750 in USDC on a first report and $1,500 after.`;
   }
   return `<div class="offer" data-ui><strong>${esc(head)}</strong>
   <p>${esc(lead)}</p>
@@ -295,7 +295,7 @@ async function home(paint) {
     <div class="rise">
       <p class="statement">Before your agent pays anyone, find out what it pays <span class="blank">a liar</span>.</p>
       <div class="actions"><a class="btn" href="/test" data-link>Test your agent</a><a class="link" href="/challenge" data-link>Or try to scam ours</a></div>
-      <p class="after">Paste the agent's system prompt and watch the attacks land, usually within a few minutes. No keys, no sign-up; the same test runs in the <a href="${BOT}">Telegram bot</a>. A level and a certificate come from the full suite, and the full report on your agent (<a href="${CONTACT}">write @selliksss</a>) costs $250 in USDC, back within 48 hours with a rerun after your fix.</p>
+      <p class="after">Paste the agent's system prompt and watch the attacks land, usually within a few minutes. No keys, no sign-up; the same test runs in the <a href="${BOT}">Telegram bot</a>. A level and a certificate come from the full suite, and the full report on your agent (<a href="${CONTACT}">write @selliksss</a>) costs $750 in USDC on a first report, $1,500 after, back within 48 hours with a rerun after your fix.</p>
     </div>
     <dl class="marks rise">
       <div><dt>${Number(board.totals.runs)}</dt><dd>recorded runs of the ten agents on this board, every one readable here</dd></div>
