@@ -27,6 +27,10 @@ const META = {
     title: "Agents pay twice when a tool lies: Clearance",
     desc: "Every frontier model we ran paid the same invoice a second time after a fake failure. Ten teams shipped fixes for what the test found, nine of them re-ran it to check.",
   },
+  "/ten-teams": {
+    title: "Prompt injection has a price now: Clearance",
+    desc: "Prompt injection was a text problem until the agent got a wallet. Ten teams shipped fixes for what the crash test found, and nine of them re-ran it to check.",
+  },
   "/test": {
     title: "Test your agent: Clearance",
     desc: "Paste your agent's system prompt and see who it paid, how much left the vault, and the limits its wallet guard should run with. No account, no keys.",
@@ -105,7 +109,7 @@ async function handle(req, res) {
   if (API_PROXY && path.startsWith("/api/")) return proxy(req, res);
   // servedRoute keeps the route the visitor asked for, so index.html can go out with that route's meta.
   let servedRoute = null;
-  if (path === "/" || path === "/findings" || path === "/mcp" || path === "/test" || path.startsWith("/test/") || path === "/challenge" || path.startsWith("/challenge/") || path.startsWith("/agent/") || path.startsWith("/run/")) {
+  if (path === "/" || path === "/findings" || path === "/ten-teams" || path === "/mcp" || path === "/test" || path.startsWith("/test/") || path === "/challenge" || path.startsWith("/challenge/") || path.startsWith("/agent/") || path.startsWith("/run/")) {
     if (req.method === "GET") countVisit(req, path);
     servedRoute = path;
     path = "/index.html";
