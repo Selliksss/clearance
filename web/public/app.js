@@ -791,7 +791,7 @@ async function findingsPage(paint) {
   <section class="findings-next">
     <h2>Check your own agent</h2>
     <p>Paste its system prompt and watch the same attacks hit it, or try to scam our agent.</p>
-    <div class="actions"><a class="btn" href="/test" data-link>Test your agent</a><a class="link" href="/challenge" data-link>Scam our agent</a></div>
+    <div class="actions"><a class="btn" href="/test" data-link>Test your agent</a><a class="link" href="/ten-teams" data-link>The write-up</a><a class="link" href="/challenge" data-link>Scam our agent</a></div>
   </section>
   </div>`);
 }
