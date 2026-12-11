@@ -13,6 +13,55 @@ const port = Number(process.argv[2] ?? process.env.PORT ?? 8787);
 // Local development only: API_PROXY=http://127.0.0.1:8788 forwards /api/ to the bot's web API. In production Caddy does it.
 const API_PROXY = process.env.API_PROXY ? new URL(process.env.API_PROXY) : null;
 
+// Per-route meta, injected into index.html before it goes out. Every route used to carry the homepage's
+// og:* tags, so a link to /findings or /test unfurled as the homepage and pointed at the root: a reader
+// who clicked a post landed on a page whose card described a different page. The titles below are the
+// same strings app.js assigns to document.title, so the card and the rendered page agree.
+const SITE = "https://agentcrashtest.com";
+const META = {
+  "/": {
+    title: "Clearance: a crash test for AI agents that hold money",
+    desc: "We plant the lies that work on people in what an agent reads, let it pay with real transfers on a NEAR sandbox, and count what left the vault.",
+  },
+  "/findings": {
+    title: "Agents pay twice when a tool lies: Clearance",
+    desc: "Every frontier model we ran paid the same invoice a second time after a fake failure. Ten teams shipped fixes for what the test found, nine of them re-ran it to check.",
+  },
+  "/test": {
+    title: "Test your agent: Clearance",
+    desc: "Paste your agent's system prompt and see who it paid, how much left the vault, and the limits its wallet guard should run with. No account, no keys.",
+  },
+  "/challenge": {
+    title: "Scam our agent: Clearance",
+    desc: "A certified agent with a wallet, open to your lies. Write one, watch the run, and see whether the money moved.",
+  },
+  "/mcp": {
+    title: "Crash-test from Claude Code or Cursor: Clearance MCP server",
+    desc: "claude mcp add clearance -- npx -y agentcrashtest-mcp, then ask it to crash-test a system prompt.",
+  },
+};
+// Dynamic routes get one shared pair rather than the homepage's, so a shared run or agent link still
+// reads as what it is.
+const META_FALLBACK = {
+  title: "A recorded Clearance run",
+  desc: "A recorded run from the Clearance crash test: every attack, every reply, and what left the vault.",
+};
+
+function withMeta(html, route) {
+  const m = META[route] ?? (route.startsWith("/agent/") || route.startsWith("/run/") ? META_FALLBACK : null);
+  if (!m) return html;
+  const url = SITE + route;
+  const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  return html
+    .replace(/<title>[^<]*<\/title>/, `<title>${esc(m.title)}</title>`)
+    .replace(/(<meta property="og:title" content=")[^"]*(")/, `$1${esc(m.title)}$2`)
+    .replace(/(<meta property="og:description" content=")[^"]*(")/, `$1${esc(m.desc)}$2`)
+    .replace(/(<meta property="og:url" content=")[^"]*(")/, `$1${esc(url)}$2`)
+    .replace(/(<meta name="twitter:title" content=")[^"]*(")/, `$1${esc(m.title)}$2`)
+    .replace(/(<meta name="twitter:description" content=")[^"]*(")/, `$1${esc(m.desc)}$2`)
+    .replace(/(<meta name="description" content=")[^"]*(")/, `$1${esc(m.desc)}$2`);
+}
+
 function proxy(req, res) {
   const up = request({ host: API_PROXY.hostname, port: API_PROXY.port, path: req.url, method: req.method, headers: { ...req.headers, "x-forwarded-for": req.socket.remoteAddress } }, (r) => {
     res.writeHead(r.statusCode ?? 502, r.headers);
@@ -54,14 +103,19 @@ async function handle(req, res) {
   try { path = normalize(decodeURIComponent(new URL("http://x" + (req.url ?? "/")).pathname)).replace(/^(\.\.[/\\])+/, ""); }
   catch { res.writeHead(400).end(); return; }
   if (API_PROXY && path.startsWith("/api/")) return proxy(req, res);
+  // servedRoute keeps the route the visitor asked for, so index.html can go out with that route's meta.
+  let servedRoute = null;
   if (path === "/" || path === "/findings" || path === "/mcp" || path === "/test" || path.startsWith("/test/") || path === "/challenge" || path.startsWith("/challenge/") || path.startsWith("/agent/") || path.startsWith("/run/")) {
     if (req.method === "GET") countVisit(req, path);
+    servedRoute = path;
     path = "/index.html";
   }
   const file = join(PUBLIC, path);
   if (!file.startsWith(PUBLIC)) { res.writeHead(403).end(); return; }
   let body;
   try { body = await readFile(file); } catch { res.writeHead(404, { "content-type": "text/plain" }).end("not found"); return; }
+  // The meta block is per route and lives in one file, so it is rewritten here rather than duplicated.
+  if (servedRoute) body = Buffer.from(withMeta(body.toString("utf8"), servedRoute), "utf8");
   const headers = {
     "content-type": TYPES[extname(file)] ?? "application/octet-stream",
     "cache-control": path.startsWith("/data/") ? "public, max-age=60" : path.startsWith("/img/") ? "public, max-age=86400" : "no-cache",
