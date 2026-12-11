@@ -331,6 +331,9 @@ button.btn { border: 0; cursor: pointer; }
 /* findings (the writeup) */
 .findings section { max-width: 860px; margin: 0 0 56px; }
 .findings h2 { font-size: clamp(24px, 2.4vw, 32px); line-height: 1.15; margin: 0 0 16px; max-width: 28ch; }
+/* Headings carry no bottom margin, and on the write-up the h1 is followed by a paragraph rather than a
+   .page-sub, which was giving the two a gap of zero. :not(.page-sub) keeps /findings on its own 18px. */
+.findings .page-h + p:not(.page-sub) { margin-top: 30px; }
 .findings p, .findings li { max-width: 72ch; margin: 0 0 14px; }
 .findings ul { padding-left: 20px; }
 .findings .ui { margin: 6px 0 18px; }
