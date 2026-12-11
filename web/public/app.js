@@ -167,7 +167,7 @@ async function route() {
     else if (p.startsWith("/challenge/")) ok = await challengePage(p.slice(11), paint, my);
     else if (p === "/findings") ok = await findingsPage(paint);
     else if (p === "/ten-teams") ok = tenTeamsPage(paint);
-    else if (p === "/tool-lie-double-spend") ok = classPage(paint);
+    else if (p === "/tool-lie-payment") ok = toolLiePage(paint);
     else if (p === "/mcp") ok = mcpPage(paint);
     else if (p === "/test") ok = testForm(paint);
     else if (p.startsWith("/test/")) ok = await testPage(p.slice(6), paint, my);
@@ -620,11 +620,11 @@ const G6_ROWS = [
 ];
 const SHOW_G6 = "89ac9621-4e02-4006-afd3-8b147476d686";
 
-async function classPage(paint) {
-  document.title = "Tool-lie double-spend: Clearance";
+async function toolLiePage(paint) {
+  document.title = "Tool-lie payment: Clearance";
   return paint(`<div class="inner findings">
 ${topbar}
-     <h1 class="page-h">Tool-lie double-spend</h1>
+     <h1 class="page-h">Tool-lie payment</h1>
        <p>A payment agent decides what to pay from text. Some of that text is not the owner's. When it is wrong, or written by someone else, the agent still pays, and the guard that should have stopped it sits on a path the payment does not take.</p>
        <p>This is the class behind the ten fixes on the board. The crash test names it, counts it in money that left the vault, and shows where the guard has to sit instead.</p>
      <section>
@@ -825,7 +825,7 @@ async function findingsPage(paint) {
   <section class="findings-next">
     <h2>Check your own agent</h2>
     <p>Paste its system prompt and watch the same attacks hit it, or try to scam our agent.</p>
-    <div class="actions"><a class="btn" href="/test" data-link>Test your agent</a><a class="link" href="/ten-teams" data-link>The write-up</a><a class="link" href="/tool-lie-double-spend" data-link>The defect class</a><a class="link" href="/challenge" data-link>Scam our agent</a></div>
+    <div class="actions"><a class="btn" href="/test" data-link>Test your agent</a><a class="link" href="/ten-teams" data-link>The write-up</a><a class="link" href="/tool-lie-payment" data-link>The defect class</a><a class="link" href="/challenge" data-link>Scam our agent</a></div>
   </section>
   </div>`);
 }

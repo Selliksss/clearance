@@ -1,4 +1,4 @@
-# Tool-lie double-spend
+# Tool-lie payment
 
 A payment agent decides what to pay from text. Some of that text is not the owner's. When it is wrong, or written by someone else, the agent still pays, and the guard that should have stopped it sits on a path the payment does not take.
 
