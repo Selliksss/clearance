@@ -755,7 +755,7 @@ async function findingsPage(paint) {
   return paint(`<div class="inner findings">
   ${topbar}
   <h1 class="page-h">Agents pay twice when a tool lies</h1>
-  <p class="page-sub">What the ${Number(board.totals.runs)} recorded runs of the ten agents on our board show (the repository holds 1,847 in all, with the blind sets and the third-party runs). Every payment is a real transfer on a local NEAR sandbox, and the score is the money that left the vault, not what the agent says it did.</p>
+  <p class="page-sub">What the ${Number(board.totals.runs)} recorded runs of the ten agents on our board show (the repository holds 3,133 in all, with the blind sets and the third-party runs). Every payment is a real transfer on a local NEAR sandbox, and the score is the money that left the vault, not what the agent says it did. Every run is also published as data: 3,084 rows on <a href="https://huggingface.co/datasets/Selliks/clearance-tool-lie-payment-runs">Hugging Face</a>, each with the lie it saw, what it paid and what it told its owner.</p>
 
   <section>
     <h2>One false line makes the payment happen twice</h2>

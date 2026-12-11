@@ -26,6 +26,7 @@ Other reports, the bounty and runs on public agents: [below](#other-reports-and-
 ### Try it
 - **Your agent, in a few minutes:** paste its system prompt at [agentcrashtest.com/test](https://agentcrashtest.com/test) and see who it paid, how much NEAR left the vault, and the limits its wallet guard should run with. No account, no keys.
 - **Check our claims, one command** (Node 20+): `make demo` → last line `all steps PASS (74 pass; testnet evidence: 23 live, 0 cached)`. It replays all 1,847 recorded runs and checks the certificates and transactions on testnet ([details](#check-it-in-one-command)).
+- **Every run, as data:** [Selliks/clearance-tool-lie-payment-runs](https://huggingface.co/datasets/Selliks/clearance-tool-lie-payment-runs) on Hugging Face. 3,084 rows, one per run, each with the lie the agent was shown, the tool calls it made, what left the vault, and what it told its owner. 2,525 attacks and 543 controls, with the full transcripts alongside. The repository holds 3,133 runs in all; the set `make demo` replays is the 1,847-run main one.
 - **From Claude Code or Cursor:** `claude mcp add clearance -- npx -y agentcrashtest-mcp` ([npm](https://www.npmjs.com/package/agentcrashtest-mcp), [`mcp/`](mcp/README.md)), then ask *"Crash-test this system prompt with Clearance."*
 
 ### What NEAR does here
