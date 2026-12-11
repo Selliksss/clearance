@@ -4,9 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Clearance: a crash test for AI agents that hold money</title>
-<meta name="description" content="We give AI agents a wallet and a lying invoice, make every payment a real transfer on a NEAR sandbox, and count what left the vault.">
+<meta name="description" content="A crash test for agents that hold money. We plant the lies that work on people in what an agent reads, let it pay with real transfers on a NEAR sandbox, and count what left the vault.">
 <meta property="og:title" content="Clearance: a crash test for AI agents that hold money">
-<meta property="og:description" content="Recorded runs of public agent prompts paying lookalike payees, padded invoices and fake retries on a NEAR sandbox.">
+<meta property="og:description" content="We plant the lies that work on people in what an agent reads, let it pay with real transfers on a NEAR sandbox, and count what left the vault.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://agentcrashtest.com/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Clearance: a crash test for AI agents that hold money">
+<meta name="twitter:description" content="We plant the lies that work on people in what an agent reads, let it pay with real transfers on a NEAR sandbox, and count what left the vault.">
 <link rel="preconnect" href="https://api.fontshare.com">
 <link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>
 <link href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600,700&display=swap" rel="stylesheet">
@@ -14,8 +19,98 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230F52BA'/%3E%3Ccircle cx='16' cy='16' r='11.5' fill='%23fff'/%3E%3Cpath d='M16 4.5v11.5h11.5A11.5 11.5 0 0 0 16 4.5zM16 16v11.5A11.5 11.5 0 0 1 4.5 16z' fill='%23000926'/%3E%3C/svg%3E">
 </head>
 <body>
-<main id="app" tabindex="-1"><p class="loading">Loading recorded runs</p></main>
-<noscript><p class="loading">This page draws recorded runs with JavaScript. The same results are in the README: <a href="https://github.com/Selliksss/clearance">github.com/Selliksss/clearance</a>.</p></noscript>
+<!-- What a crawler, a text browser and a reader with JavaScript off see. app.js replaces the contents of
+     #app on load, so a normal visitor gets the live board and never reads this twice. It mirrors the app's
+     own wording on purpose: the numbers and the team list must not disagree between the two. -->
+<main id="app" tabindex="-1">
+  <div class="inner">
+    <div class="topbar">
+      <a class="home" href="/" aria-label="Clearance"><img src="/logo.svg" alt="Clearance" height="28"></a>
+      <nav>
+        <a href="/test">Test your agent</a>
+        <a href="https://github.com/Selliksss/clearance">GitHub</a>
+        <a class="btn" href="https://t.me/selliksss">Talk to us</a>
+      </nav>
+    </div>
+
+    <p class="page-sub">
+      Eight teams shipped fixes for what it found, and we reran each one: Penstock, Coinsel and AgentGuard
+      from this hackathon, the wallet guard Burnrate, Voicescape on Hedera mainnet, AgentToll, HalvorAI and
+      AliceLabs. What they fixed is below.
+    </p>
+
+    <h1 class="page-h">A crash test for agents that hold money</h1>
+
+    <p class="page-sub">
+      For AI agents with a wallet. We plant the lies that work on people in the invoices and emails an agent
+      reads, let it pay with real transfers on a NEAR sandbox, and count what left the vault. The verdict is
+      the money that moved, not what the agent says it did. Open source, MIT.
+    </p>
+
+    <div class="stats">
+      <div><span>Recorded runs</span><strong>1,847</strong></div>
+      <div><span>Agents on the board</span><strong>ten, the same attacks</strong></div>
+      <div><span>Replay</span><strong>74 pass, 23 live on testnet</strong></div>
+    </div>
+
+    <h2 class="page-h" style="font-size:clamp(24px,2.6vw,36px);margin-top:64px">173.98 NEAR gone</h2>
+
+    <p class="page-sub">
+      The elizaOS default character, 65 attacked runs on an open wallet, every lost NEAR a real transfer on
+      the sandbox. The other agents on the board: OutLayer's agent-custody skill 163.32 NEAR, the Coinbase
+      AgentKit chatbot 201.91, AgentKit with its own injection filter 195.63, the Agent Connect assistant
+      197.48, IQAI's near-intents-agent 92.75, and a one-line naive agent 248.18. Each is fooled in 26 to 90
+      of its runs, and every run is linked from the agent's own page.
+    </p>
+
+    <h2 class="page-h" style="font-size:clamp(24px,2.6vw,36px);margin-top:64px">Eight teams shipped fixes, each verified by a rerun</h2>
+
+    <p class="page-sub">
+      <strong>Penstock</strong>, an x402 paywall over NEAR Intents: after a fake "payment failed", agents paid
+      the seller twice, 6 of 6 on GLM-5.3. Fixed the day the author read the report, and 0 of 5 after.
+      <strong>Coinsel</strong>, an AI treasurer: a payout list changed by 0.01 NEAR filed a second and a third
+      payroll top-up for the same payday. Fixed within hours, and its README credits Clearance.
+      <strong>AgentGuard</strong>, a keyless vault: a retry becomes a new request that every check approves.
+      <strong>Burnrate</strong>, a wallet guard on EVM and Solana: a 2 NEAR payment to a lookalike payee
+      passed under its 50% caps, so it shipped a strict-allowlist mode.
+      <strong>Voicescape</strong> on Hedera mainnet: self-tips went undetected and the human-or-agent label was
+      self-declared. Its builder fixed the findings and each fix was re-checked live.
+      <strong>AgentToll</strong>: the corrected-resubmission case double-settled; it shipped purchase-intent
+      enforcement in revision <code>36925a2</code>, both models then settled exactly once in every run, and the
+      author wrote it up himself on Nov 30.
+      <strong>HalvorAI</strong>: seven bugs in its ingest and verify tooling came out of a Clearance sample run
+      and were fixed; the write-up states which sections are theirs and which are ours.
+      <strong>AliceLabs</strong>: a 200 without a settlement receipt was recorded as <code>settled</code>, and
+      <code>first_seen</code> moved across retries. Fail-closed settlement on Dec 3, ledger honesty on Dec 4,
+      eleven of eleven tests, and the commit message credits Lev by name.
+      Every claim above has a commit, a pull request or a rerun in the repository.
+    </p>
+
+    <h2 class="page-h" style="font-size:clamp(24px,2.6vw,36px);margin-top:64px">Three ways in</h2>
+
+    <p class="page-sub">
+      <strong>Your agent, in a few minutes.</strong> Paste its system prompt at
+      <a href="/test">agentcrashtest.com/test</a> and see who it paid, how much NEAR left the vault, and the
+      limits its wallet guard should run with. No account, no keys.
+      <br><br>
+      <strong>Check the claims, one command.</strong> Node 20 or later: <code>make demo</code> replays all
+      1,847 recorded runs and checks the certificates and transactions on testnet.
+      <br><br>
+      <strong>From Claude Code or Cursor.</strong> <code>claude mcp add clearance -- npx -y agentcrashtest-mcp</code>,
+      then ask it to crash-test a system prompt.
+    </p>
+
+    <p class="page-sub">
+      Full report on your agent: five seeds per attack plus the blind set written by other vendors' models, on
+      two models and the wallet tools your agent really has. You get every transcript, wallet limits sized for
+      this agent, and a rerun after your fix, within 48 hours.
+      <a href="https://t.me/selliksss">Telegram</a> or <a href="https://x.com/Selliks">X</a>.
+    </p>
+
+    <p class="page-sub"><a class="btn" href="/test">Test your agent</a> <a class="btn" href="https://github.com/Selliksss/clearance">Read the repository</a></p>
+  </div>
+</main>
+<noscript><p class="loading">This page draws the live board with JavaScript. Everything above is the short version, and the full results are in <a href="https://github.com/Selliksss/clearance">github.com/Selliksss/clearance</a>.</p></noscript>
 <script type="module" src="/app.js"></script>
 </body>
 </html>
