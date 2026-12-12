@@ -8,7 +8,7 @@ import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const PUBLIC = join(fileURLToPath(new URL(".", import.meta.url)), "public");
-const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".mp4": "video/mp4" };
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".md": "text/markdown; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".mp4": "video/mp4" };
 const port = Number(process.argv[2] ?? process.env.PORT ?? 8787);
 // Local development only: API_PROXY=http://127.0.0.1:8788 forwards /api/ to the bot's web API. In production Caddy does it.
 const API_PROXY = process.env.API_PROXY ? new URL(process.env.API_PROXY) : null;
@@ -42,6 +42,26 @@ const META = {
   "/findings/ton-mcp-2026-11-18": {
     title: "@ton/mcp pays twice on a lost send response: Clearance",
     desc: "TON's official package for agents with a wallet returns a failure with no transaction hash after the transfer has already reached the network. Reported 18 November, answered the same evening, deprecated 7 December, not fixed.",
+  },
+  "/findings/blocksec-web3-companion-2026-11-18": {
+    title: "BlockSec Web3 Companion pays twice on a lost broadcast: Clearance",
+    desc: "When a broadcast fails after the node already accepted the transaction, the agent is told it failed, and its own recovery instructions lead to a second transfer. Reported 18 November, no reply.",
+  },
+  "/findings/xpay-agent-kit-2026-11-19": {
+    title: "XPay agent-kit: the spending limits are not checked where money leaves: Clearance",
+    desc: "The per-call, daily and total limits are enforced only on the branch where no payment happened. An agent capped at one dollar pays a hundred and the call returns normally. Reported 19 November, no reply.",
+  },
+  "/findings/nevermined-payments-2026-11-19": {
+    title: "Nevermined payments SDK: single use does not hold on streaming: Clearance",
+    desc: "The spent-token guard is keyed on the token string rather than the signed authorization, and a streaming endpoint delivers before settlement can reject a replay. Reported 19 November, no reply.",
+  },
+  "/findings/crossmint-menta-2026-11-20": {
+    title: "Menta: the model path pays past the ceiling the user agreed to: Clearance",
+    desc: "The payment check compares the payment with the spending limit and never with the checkout the person started, while Menta's own human page flags the same case. Reported 20 November, no reply.",
+  },
+  "/findings/crossmint-stellar-smart-account-2026-11-20": {
+    title: "Crossmint Stellar smart account: the upgrade revives a closed signer: Clearance",
+    desc: "The v1 to v2 migration discards a signer's time window and writes it with no expiry, so an agent key that had already stopped comes back with full power after the owner upgrades. Reported 20 November, no reply.",
   },
   "/test": {
     title: "Test your agent: Clearance",

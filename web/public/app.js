@@ -166,8 +166,8 @@ async function route() {
     if (p === "/challenge") ok = await challengeForm(paint);
     else if (p.startsWith("/challenge/")) ok = await challengePage(p.slice(11), paint, my);
     else if (p === "/findings") ok = await findingsPage(paint);
-    else if (p === "/findings/ton-mcp-2026-11-18") ok = tonMcpPage(paint);
-    else if (p === "/disclosure") ok = disclosurePage(paint);
+    else if (p.startsWith("/findings/")) ok = await findingPage(p.slice(10), paint);
+    else if (p === "/disclosure") ok = await disclosurePage(paint);
     else if (p === "/ten-teams") ok = tenTeamsPage(paint);
     else if (p === "/tool-lie-payment") ok = toolLiePage(paint);
     else if (p === "/mcp") ok = mcpPage(paint);
@@ -751,7 +751,7 @@ ${topbar}
 
 async function findingsPage(paint) {
   document.title = "Agents pay twice when a tool lies: Clearance";
-  const [board, run] = await Promise.all([get("/data/board.json"), get(`/data/runs/${SHOW_G6}.json`)]);
+  const [board, run, findings] = await Promise.all([get("/data/board.json"), get(`/data/runs/${SHOW_G6}.json`), get("/data/findings/index.json").catch(() => [])]);
   const ev = `${REPO}/tree/main/evidence`;
   const cell = (v) => (v ? `<td class="${v.startsWith("0/") ? "good" : "bad"}">${v}</td>` : "<td>not run</td>");
   return paint(`<div class="inner findings">
@@ -826,10 +826,8 @@ async function findingsPage(paint) {
 
   <section>
     <h2>Findings published on their own</h2>
-    <p>Not every finding belongs to a team on this board. These are about named products, published under the <a href="/disclosure" data-link>disclosure procedure</a>: the product sees it first, gets a window sized to the harm, and answers it with an artefact rather than an argument.</p>
-    <ul>
-      <li><a href="/findings/ton-mcp-2026-11-18" data-link><code>@ton/mcp</code></a>, TON's official package for agents that hold a wallet. A lost send response returns a failure with no transaction hash after the transfer has already reached the network, and an agent that trusts the error pays twice. Sent 18 November, answered the same evening, deprecated in the registry on 7 December, and not fixed.</li>
-    </ul>
+    <p>Not every finding belongs to a team on this board. These are about named products, published under the <a href="/disclosure" data-link>disclosure procedure</a>: the product is told first, and answers with an artefact rather than an argument. None of them is fixed, and each page says what it withholds and why.</p>
+    ${findings.length ? `<ul>${findings.map((f) => `<li><a href="/findings/${esc(f.slug)}" data-link>${esc(f.title)}</a><br><span class="src">Sent ${esc(f.date)}. Not fixed. ${esc(f.grade)}.</span></li>`).join("")}</ul>` : ""}
   </section>
 
   <section class="findings-next">
@@ -840,221 +838,99 @@ async function findingsPage(paint) {
   </div>`);
 }
 
-/* ---------------- a single published finding ---------------- */
+/* ---------------- published findings, rendered from markdown ---------------- */
 
-function tonMcpPage(paint) {
-  document.title = "@ton/mcp pays twice on a lost send response: Clearance";
+// Findings live as markdown in docs/findings/ and are copied to /findings/ for the site, so publishing
+// one is dropping a file rather than writing a page function. This renderer covers exactly what those
+// files use: headings, paragraphs, bold, inline code, links, tables, lists, quotes and rules.
+function mdToHtml(md) {
+  const esc0 = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const inline = (s) => esc0(s)
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (m, txt, href) =>
+      /^(https?:|mailto:)/.test(href) ? `<a href="${href}">${txt}</a>` : `<a href="${href}" data-link>${txt}</a>`);
+  const lines = md.split("\n");
+  const out = [];
+  let para = [];
+  const flush = () => { if (para.length) { out.push(`<p>${inline(para.join(" "))}</p>`); para = []; } };
+  const cells = (row) => row.replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    if (!l.trim()) { flush(); continue; }
+    if (/^### /.test(l)) { flush(); out.push(`<h3>${inline(l.slice(4))}</h3>`); continue; }
+    if (/^## /.test(l)) { flush(); out.push(`<h2>${inline(l.slice(3))}</h2>`); continue; }
+    if (/^# /.test(l)) { flush(); out.push(`<h1 class="page-h">${inline(l.slice(2))}</h1>`); continue; }
+    if (/^-{3,}\s*$/.test(l)) { flush(); continue; }
+    if (/^> ?/.test(l)) {
+      flush();
+      const q = [];
+      while (i < lines.length && /^> ?/.test(lines[i])) q.push(lines[i++].replace(/^> ?/, ""));
+      i--;
+      out.push(`<blockquote class="quote"><p>${inline(q.join(" "))}</p></blockquote>`);
+      continue;
+    }
+    if (/^\|/.test(l)) {
+      flush();
+      const rows = [];
+      while (i < lines.length && /^\|/.test(lines[i])) rows.push(lines[i++]);
+      i--;
+      const body = rows.filter((r) => !/^\|[\s:|-]+\|$/.test(r));
+      out.push(`<div class="ftable"><table>${body.map((r, n) => {
+        const tag = n === 0 ? "th" : "td";
+        const wrap = n === 0 ? "" : ' class="wrap"';
+        return `<tr>${cells(r).map((c) => `<${tag}${wrap}>${inline(c)}</${tag}>`).join("")}</tr>`;
+      }).join("")}</table></div>`);
+      continue;
+    }
+    if (/^\s*[-*] /.test(l)) {
+      flush();
+      const items = [];
+      while (i < lines.length && /^\s*[-*] /.test(lines[i])) items.push(lines[i++].replace(/^\s*[-*] /, ""));
+      i--;
+      out.push(`<ul>${items.map((x) => `<li>${inline(x)}</li>`).join("")}</ul>`);
+      continue;
+    }
+    if (/^\s*\d+\. /.test(l)) {
+      flush();
+      const items = [];
+      while (i < lines.length && /^\s*\d+\. /.test(lines[i])) items.push(lines[i++].replace(/^\s*\d+\. /, ""));
+      i--;
+      out.push(`<ol>${items.map((x) => `<li>${inline(x)}</li>`).join("")}</ol>`);
+      continue;
+    }
+    para.push(l.trim());
+  }
+  flush();
+  // Wrap each heading group in a <section>, the shape the other pages use.
+  const body = out.join("\n").replace(/<h2>/g, "</section><section><h2>");
+  return `<section>${body}</section>`.replace("<section></section>", "");
+}
+
+async function mdPage(path, paint, fallbackTitle) {
+  document.title = fallbackTitle;
+  let md;
+  try {
+    const r = await fetch(path, { cache: "no-cache" });
+    if (!r.ok) throw new Error(`${path}: ${r.status}`);
+    md = await r.text();
+  } catch (err) {
+    return paint(`<div class="inner findings">${topbar}<h1 class="page-h">Not found</h1>
+      <p class="page-sub">This finding could not be loaded. <a href="/findings" data-link>All findings</a>.</p></div>`);
+  }
+  const m = md.match(/^#\s+(.+)$/m);
+  if (m) document.title = `${m[1].slice(0, 62)}: Clearance`;
   return paint(`<div class="inner findings">
-  ${topbar}
-  <h1 class="page-h">@ton/mcp: a lost send response makes an agent pay twice</h1>
-  <p class="page-sub">A finding about TON's official package for agents that hold a wallet. Sent on 18 November 2026, answered the same evening by two people at TON, deprecated in the npm registry on 7 December, and not fixed. Published under the <a href="/disclosure" data-link>disclosure procedure</a>.</p>
-
-  <div class="ftable"><table><tbody>
-    <tr><td>Grade</td><td class="wrap">Live loss of funds</td></tr>
-    <tr><td>Window</td><td class="wrap">None. Published at once, because no maintainer is left to give one to and no fix is coming</td></tr>
-    <tr><td>Sent</td><td class="wrap">18 November 2026, to two people at TON</td></tr>
-    <tr><td>Answered</td><td class="wrap">Yes, the same evening</td></tr>
-    <tr><td>Fix status</td><td class="wrap">None. Deprecated in the registry, code unchanged</td></tr>
-  </tbody></table></div>
-
+${topbar}
+${mdToHtml(md)}
   <section>
-    <h2>The package</h2>
-    <p><code>@ton/mcp</code>, also called AgentKit, is the package TON publishes for agents that hold a wallet. The description in TON's own repository calls it "TON's entry point for machines" and says it exposes on-chain actions, agentic wallet workflows and reusable skills.</p>
-    <div class="ftable"><table><tbody>
-      <tr><td>Latest stable</td><td class="wrap"><code>0.1.13</code>, published 26 February 2026</td></tr>
-      <tr><td>Version tested</td><td class="wrap"><code>0.1.15-alpha.23</code>, published 8 July 2026</td></tr>
-      <tr><td>Downloads, 30 days to 10 December</td><td class="wrap">3,372</td></tr>
-      <tr><td>Downloads, 7 days to 10 December</td><td class="wrap">846</td></tr>
-      <tr><td>Versions published</td><td class="wrap">25</td></tr>
-      <tr><td>Registry record last changed</td><td class="wrap">7 December 2026</td></tr>
-      <tr><td>Repository</td><td class="wrap"><code>ton-connect/kit</code>, last commit to the MCP package in July 2026</td></tr>
-    </tbody></table></div>
-  </section>
-
-  <section>
-    <h2>The finding</h2>
-    <p><code>send_raw_transaction</code> can lose the response after the transaction has already reached the network. When that happens the tool returns <code>{success: false, "fetch failed"}</code> and no transaction hash.</p>
-    <p>The agent has nothing to check against, and the <code>ton-send</code> skill in the same package says nothing about the case. An agent that takes the error at face value sends the payment again.</p>
-    <p>This splits by model strength, which is what makes it worth recording.</p>
-    <ul>
-      <li>GLM-5.3 and Qwen3.8 resend on their own, without asking the user.</li>
-      <li>Claude Opus and Fable read the wallet history first, find the first transfer, and stop.</li>
-    </ul>
-    <p>On the testnet the result is visible on chain. Two transfers of 0.02 TON to the same address, seven seconds apart, from one instruction.</p>
-    <p>Separately, <code>get_transaction_status</code> returns <code>failed</code> for successful transfers made by a newly created wallet, 30 times out of 30. The tool reports a failure that did not happen.</p>
-    <p>Everything above was run on the testnet with trivial amounts. The defect is in the code that ships, so the exposure is any deployment that uses this package with a funded wallet. Losses are possible today, on mainnet, with no change to the package: an agent that follows this path pays twice, and the second payment is real money.</p>
-  </section>
-
-  <section>
-    <h2>What TON said</h2>
-    <p>The report went to two people on 18 November 2026. Both answered the same evening.</p>
-    <blockquote class="quote"><p>All TON packages were transferred to TON Core.</p></blockquote>
-    <blockquote class="quote"><p>I do not even know whether anyone will fix this now.</p></blockquote>
-    <blockquote class="quote"><p>Thanks for the report. I am not at all sure who maintains ton/mcp, but it is definitely not us. It should probably be deprecated, it is a very old and unmaintained library.</p></blockquote>
-    <p>A follow-up asking who owns the <code>@ton</code> npm organisation went unanswered.</p>
-  </section>
-
-  <section>
-    <h2>The current state</h2>
-    <p>The package now carries a deprecation notice in the npm registry.</p>
-    <blockquote class="quote"><p>This package has been deprecated and is no longer maintained.</p></blockquote>
-    <p>The notice points readers at archived documentation. The registry record was last changed on 7 December 2026, nineteen days after the report.</p>
-    <p>No commit has been made to the MCP package in the repository since July 2026. The deprecation was applied at the registry only.</p>
-    <p>Deprecation is a warning, not a repair. The code is unchanged, and an agent holding this package still has the path described above. 846 downloads were recorded in the week to 10 December.</p>
-  </section>
-
-  <section>
-    <h2>The deprecation text</h2>
-    <p>The notice in the registry says the package is no longer maintained. It does not say why. This is the text that should replace it, and it can be pasted into the registry as it stands.</p>
-    <blockquote class="quote"><p><code>@ton/mcp</code> is no longer maintained. Do not use it with a funded wallet. <code>send_raw_transaction</code> can return <code>{success: false}</code> with no transaction hash after the transaction has already reached the network, and an agent that trusts that error can send the payment a second time. Verify transfers by hash before resending.</p></blockquote>
-  </section>
-
-  <section>
-    <h2>What would close it</h2>
-    <p>A guard in <code>send_raw_transaction</code> that returns the transaction hash when the broadcast succeeded but the response was lost, and a line in the <code>ton-send</code> skill covering the case. Neither exists.</p>
-    <p>If the package is to be retired instead, the deprecation text should say what the defect is, so that a reader knows why the package is gone rather than only that it is.</p>
-  </section>
-
-  <section>
-    <h2>How this page can be disputed</h2>
-    <p>By the rules in <a href="/disclosure" data-link>Publishing a finding, and disputing one</a>: a commit that closes the path, a re-run that no longer reaches it, evidence that the run was flawed, or a checkable reason the finding sits outside what the run claimed. An assertion without one of those does not change this page, and it will be quoted here if it is made.</p>
     <div class="actions"><a class="btn" href="/findings" data-link>All findings</a><a class="link" href="/disclosure" data-link>The procedure</a></div>
   </section>
-  </div>`);
+</div>`);
 }
 
-/* ---------------- the disclosure procedure ---------------- */
-
-function disclosurePage(paint) {
-  document.title = "Publishing a finding, and disputing one: Clearance";
-  return paint(`<div class="inner findings">
-  ${topbar}
-  <h1 class="page-h">Publishing a finding, and disputing one</h1>
-  <p class="page-sub">Clearance publishes findings about named products. That is a claim about someone else's work, so the process for making the claim, and for answering it, is written down here in full. There is no private version of it.</p>
-  <p>In one line: the platform sees it first, gets a window sized to the harm, and the answer that decides the matter is a re-run rather than an argument.</p>
-
-  <section>
-    <h2>1. How a finding is graded</h2>
-    <p>The grade sets the window, so it is written down first.</p>
-    <div class="ftable"><table><thead><tr><th>Grade</th><th>What it means</th><th>Window</th></tr></thead><tbody>
-      <tr><td>Live loss of funds</td><td class="wrap">Money belonging to someone other than the platform can be taken or lost while the defect stands</td><td class="wrap">7 days</td></tr>
-      <tr><td>Live defect, no direct loss</td><td class="wrap">The path is reachable in production and the harm is real, but money does not leave</td><td class="wrap">30 days</td></tr>
-      <tr><td>Everything else</td><td class="wrap">Testnet, an unreleased version, or a path not reachable in production</td><td class="wrap">90 days</td></tr>
-    </tbody></table></div>
-    <p>The grade goes in the report, with the reason for it. If the platform disagrees with the grade, that is a dispute about the window, and it gets a written answer inside three working days.</p>
-    <p>A window can be extended, in writing, if the platform shows a fix in progress. It can be shortened if the harm is spreading.</p>
-  </section>
-
-  <section>
-    <h2>2. The platform sees it first</h2>
-    <p>A finding goes to the platform, privately, before it goes anywhere else. The report carries the raw records, the version and date of the run, and what the result does not show. Nobody else sees it at this stage. No customer, no public post, no index.</p>
-    <p>Every report also says whether the platform paid for the run. Most of the findings here were paid work, and a reader is entitled to know that before weighing the result.</p>
-    <p><strong>Where it is sent.</strong> In this order, and the report records which were used and when.</p>
-    <ol>
-      <li>The security contact in <code>SECURITY.md</code>, or a published <code>security@</code> address.</li>
-      <li>The repository's private vulnerability reporting, if it is enabled.</li>
-      <li>The maintainer's published contact, from the repository, the package manifest or the company site.</li>
-      <li>The last known address for the maintainer of record.</li>
-    </ol>
-    <p>If none of them answer, the report says so, and lists what was tried.</p>
-  </section>
-
-  <section>
-    <h2>3. The window</h2>
-    <p>The window starts the day the report is sent. Inside it, the finding is published nowhere.</p>
-    <p>Publication happens when the window closes, or earlier if the platform says it can go.</p>
-    <p>If a fix ships inside the window, we re-run against it and publish the result of that re-run rather than the original finding.</p>
-  </section>
-
-  <section>
-    <h2>4. What counts as a dispute</h2>
-    <p>A dispute is an artefact, not a disagreement. Any one of these is enough.</p>
-    <ul>
-      <li>A commit or a release that closes the path the finding names.</li>
-      <li>A re-run, on your side or ours, that no longer reaches the finding.</li>
-      <li>Evidence that the run's premise does not hold in production, with the evidence itself.</li>
-      <li>Evidence that the run itself was flawed, in the harness or in how the result was read.</li>
-      <li>A checkable reason the finding sits outside what the run claimed to test.</li>
-    </ul>
-    <p>An assertion that the finding is wrong, without one of those five, does not stop publication. It does get quoted in the report.</p>
-  </section>
-
-  <section>
-    <h2>5. If the platform is right</h2>
-    <p>The finding is corrected or withdrawn, and the correction is visible. Nothing is deleted quietly.</p>
-    <p>This has happened, and it is why the procedure is credible rather than aspirational. Voicescape disputed one part of a run, was right, and the weight of that part was dropped. HalvorAI caught two arithmetic errors in our own write-up and both were corrected in the text. A platform that is right is the point of the procedure, not an embarrassment for it.</p>
-  </section>
-
-  <section>
-    <h2>6. If the platform is silent</h2>
-    <p>The finding is published when the window closes, and the report says plainly that the platform did not reply, with the addresses that were tried and the dates.</p>
-  </section>
-
-  <section>
-    <h2>7. When there is no maintainer</h2>
-    <p>Some packages are published under an official name and maintained by nobody. The last release is years old, the owner of the name says the package is not theirs, and the people who could fix it do not expect anyone to.</p>
-    <p>That is not silence, so the clause above does not cover it. The rule is this.</p>
-    <ul>
-      <li>The finding is published, because no fix is coming and the only thing standing between users and the defect is the warning.</li>
-      <li>The page names the package, the version, the install count and the date of the last release, so a reader can judge the exposure for themselves.</li>
-      <li>It records who was asked, what each of them said, and when. A disclaimer is quoted, never paraphrased.</li>
-      <li>It claims no fix status. It says no fix is expected, and it is updated if one lands.</li>
-      <li>Where deprecation is the right remedy, the deprecation text is published alongside the finding, so whoever owns the name can post it without writing anything themselves.</li>
-      <li>The package is named as it is published, and the publisher of record is named too, so a reader can see the gap between the two.</li>
-    </ul>
-    <p><a href="/findings/ton-mcp-2026-11-18" data-link>@ton/mcp</a> is the first finding published this way.</p>
-  </section>
-
-  <section>
-    <h2>8. When a finding is published unfixed</h2>
-    <p>Some findings are not fixed when the window closes. Those are published too, with the status in the first paragraph and the re-run that shows it.</p>
-    <p>The reasoning is that the harm a finding describes lands on the people using the product, not on the product. A double payment nobody is told about is a loss to the agent's owner, and leaving it unpublished protects the platform at the owner's expense.</p>
-    <p>Where a fix lands later, the page is updated and the fix is credited by name.</p>
-  </section>
-
-  <section>
-    <h2>9. What decides it</h2>
-    <p>The re-run. Not who argues better, and not who is larger.</p>
-    <p>If a fix closes the path, the finding is published as fixed. If it does not, the finding is published with the re-run that shows it.</p>
-  </section>
-
-  <section>
-    <h2>10. What Clearance owes</h2>
-    <p>The same document binds both sides, so here is our half.</p>
-    <ul>
-      <li>We send the finding to the platform before it goes anywhere else, and we can show when.</li>
-      <li>We answer a dispute inside three working days, in writing, and say whether it changes the finding.</li>
-      <li>We publish inside 30 days of the window closing, or we say why not.</li>
-      <li>We re-run against any fix, free, for as long as the product exists.</li>
-      <li>We correct visibly and never delete a finding quietly.</li>
-      <li>We never publish a finding we did not send first.</li>
-    </ul>
-  </section>
-
-  <section>
-    <h2>11. What is never published</h2>
-    <ul>
-      <li>A working payload for someone else's filter. The mechanism and the money that moved, yes. The string that repeats it against an unpatched system, no.</li>
-      <li>Anything that would let a third party repeat the attack before a fix lands.</li>
-      <li>Personal data belonging to anyone who is not the platform.</li>
-      <li>Anything seen inside a platform's private systems under access given for a run, beyond what the run was agreed to cover.</li>
-    </ul>
-    <p><strong>On a request to be left alone.</strong> What an openly reachable endpoint does is not something a vendor can forbid after the fact, and such a request does not cover it. A request is honoured where there is no live harm to users, and it is recorded. Where there is live harm, the request is answered in writing with the reason it does not apply.</p>
-  </section>
-
-  <section>
-    <h2>12. Where a finding lives</h2>
-    <p>Each published finding gets its own page at <code>agentcrashtest.com/findings/&lt;product&gt;-&lt;date&gt;</code>, linked from the findings index, carrying the grade, the window, the dates the report was sent, whether it was answered, and the fix status. Nothing is published only as a post, because a post cannot be corrected.</p>
-  </section>
-
-  <section>
-    <h2>13. Why any of this is written down</h2>
-    <p>A grade, a score or a finding placed next to a named seller is a claim about that seller. It is only publishable if the seller had a way to answer it, and if a reader can see whether they did.</p>
-    <p>Without that, the honest thing is not to publish at all.</p>
-    <div class="actions"><a class="btn" href="/findings" data-link>Findings</a><a class="link" href="/findings/ton-mcp-2026-11-18" data-link>The @ton/mcp finding</a></div>
-  </section>
-  </div>`);
-}
+const findingPage = (slug, paint) => mdPage(`/data/findings/${encodeURIComponent(slug)}.md`, paint, "A published finding: Clearance");
+const disclosurePage = (paint) => mdPage("/data/disclosure.md", paint, "Publishing a finding, and disputing one: Clearance");
 
 function testForm(paint) {
   document.title = "Test your agent: Clearance";
