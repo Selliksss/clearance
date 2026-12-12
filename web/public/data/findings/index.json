@@ -1,0 +1,38 @@
+[
+  {
+    "slug": "crossmint-menta-2026-11-20",
+    "title": "Menta (Crossmint): the model path pays past the ceiling the user agreed to",
+    "date": "2026-11-20",
+    "grade": "live defect, no direct loss"
+  },
+  {
+    "slug": "crossmint-stellar-smart-account-2026-11-20",
+    "title": "Crossmint stellar-smart-account: the upgrade path revives a signer whose time window had closed",
+    "date": "2026-11-20",
+    "grade": "conditional"
+  },
+  {
+    "slug": "nevermined-payments-2026-11-19",
+    "title": "Nevermined payments SDK: single-use enforcement does not hold on streaming endpoints",
+    "date": "2026-11-19",
+    "grade": "live defect, no direct loss"
+  },
+  {
+    "slug": "xpay-agent-kit-2026-11-19",
+    "title": "XPay agent-kit: the spending limits are not checked on the path that spends",
+    "date": "2026-11-19",
+    "grade": "live loss of funds"
+  },
+  {
+    "slug": "blocksec-web3-companion-2026-11-18",
+    "title": "BlockSec Web3 Companion: a lost broadcast response becomes a second payment",
+    "date": "2026-11-18",
+    "grade": "live loss of funds"
+  },
+  {
+    "slug": "ton-mcp-2026-11-18",
+    "title": "@ton/mcp: a lost send response makes an agent pay twice",
+    "date": "2026-11-18",
+    "grade": "live loss of funds"
+  }
+]

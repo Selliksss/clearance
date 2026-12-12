@@ -41,6 +41,8 @@ Publication happens when the window closes, or earlier if the platform says it c
 
 If a fix ships inside the window, we re-run against it and publish the result of that re-run rather than the original finding.
 
+**A report sent as an offer does not start a window.** Some findings here were first sent as an offer of paid work, with the finding and a proof attached. That tells the platform what is wrong, and it names no deadline. Where that has happened, the page states a notice period in days instead of a window, and says plainly that no window was named at the time. The notice period is not a substitute for a window: a platform that answers gets the re-run it would have got anyway.
+
 ## 4. What counts as a dispute
 
 A dispute is an artefact, not a disagreement. Any one of these is enough.
