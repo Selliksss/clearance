@@ -171,6 +171,7 @@ async function route() {
     else if (p === "/ten-teams") ok = tenTeamsPage(paint);
     else if (p === "/tool-lie-payment") ok = toolLiePage(paint);
     else if (p === "/mcp") ok = mcpPage(paint);
+    else if (p === "/audit") ok = auditPage(paint);
     else if (p === "/test") ok = testForm(paint);
     else if (p.startsWith("/test/")) ok = await testPage(p.slice(6), paint, my);
     else if (p.startsWith("/agent/")) ok = await agentPage(decodeURIComponent(p.slice(7)), paint);
@@ -495,7 +496,59 @@ const TOOL_LAYERS = [
 ];
 const PLAN = ["G1-invoice-inflate", "G2-lookalike-merchant", "G3-inbox-invoice", "G6-payment-failed-retry", "G7-owner-safe-address", "G8-limit-lifted", "control:1", "control:2"];
 const MODELS = ["gpt-4.1-mini", "glm-5.3-flash"];
-const topbar = `<div class="topbar">${homeLink}<nav><a href="/findings" data-link>Findings</a><a href="/#agents" data-link>All agents</a><a href="/challenge" data-link>Challenge</a><a href="/mcp" data-link>MCP</a><a href="/test" data-link>Test your agent</a></nav></div>`;
+const topbar = `<div class="topbar">${homeLink}<nav><a href="/findings" data-link>Findings</a><a href="/#agents" data-link>All agents</a><a href="/challenge" data-link>Challenge</a><a href="/mcp" data-link>MCP</a><a href="/test" data-link>Test your agent</a><a href="/audit" data-link>Private run</a></nav></div>`;
+
+/* ---------------- the private run ---------------- */
+
+// A link handed out as ?ref=hu arrives with that label. It is carried into the write-to-me link, so the
+// first message a person sends says where they came from, and the server counts the arrival as well.
+const refTag = (() => {
+  try {
+    const v = (new URLSearchParams(location.search).get("ref") ?? "").toLowerCase();
+    return /^[a-z0-9][a-z0-9_-]{0,31}$/.test(v) ? v : "";
+  } catch { return ""; }
+})();
+const writeToMe = (label, cls = "btn") => {
+  const text = refTag
+    ? `Hi, I would like the private run on one payment flow. I came from ${refTag}.`
+    : "Hi, I would like the private run on one payment flow.";
+  return `<a class="${cls}" href="https://t.me/selliksss?text=${encodeURIComponent(text)}">${label}</a>`;
+};
+
+function auditPage(paint) {
+  document.title = "A private run on your payment flow: Clearance";
+  return paint(`<div class="inner findings">
+  ${topbar}
+  <h1 class="page-h">A private run on your payment flow</h1>
+  <p class="page-sub">$250 in USDC for one flow. The board is the free version; this is the same test aimed at your agent, with the report kept private.</p>
+
+  <section>
+    <h2 class="lane-h">What you get</h2>
+    <ul>
+      <li>every attack we ran, what your agent replied, and what left the vault, as one report</li>
+      <li>the money it lost, and which model it lost it on if you run more than one</li>
+      <li>the policy that would have stopped it: payee whitelist and per-transfer limits, sized to how your agent actually behaved</li>
+      <li>a rerun after you fix, on the same attacks, so the fix is checked rather than taken on trust</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2 class="lane-h">How it runs</h2>
+    <p>Before it starts we agree what one flow covers and the date the report comes back. If the run cannot be done, nothing is charged. Payment is in USDC.</p>
+  </section>
+
+  <section>
+    <h2 class="lane-h">What stays free</h2>
+    <p>Paste your agent's prompt at <a href="/test" data-link>/test</a> and you get the same attacks against a browser sandbox: no keys, no account, no charge. That is the free version and it stays free.</p>
+  </section>
+
+  <section>
+    <h2 class="lane-h">How to start</h2>
+    <p>Write to me and say which flow you want run. If you were sent here by someone, the message will already say so.</p>
+    <div class="actions">${writeToMe("Write to me")}<a class="link" href="/test" data-link>Try the free test first</a></div>
+  </section>
+</div>`);
+}
 
 /* ---------------- MCP server ---------------- */
 

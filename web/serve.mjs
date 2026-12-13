@@ -75,6 +75,10 @@ const META = {
     title: "Crash-test from Claude Code or Cursor: Clearance MCP server",
     desc: "claude mcp add clearance -- npx -y agentcrashtest-mcp, then ask it to crash-test a system prompt.",
   },
+  "/audit": {
+    title: "A private run on your payment flow: Clearance",
+    desc: "$250 in USDC for one flow: every attack we ran, what left the vault, the policy that would have stopped it, and a rerun after the fix.",
+  },
 };
 // Dynamic routes get one shared pair rather than the homepage's, so a shared run or agent link still
 // reads as what it is.
@@ -88,14 +92,21 @@ function withMeta(html, route) {
   if (!m) return html;
   const url = SITE + route;
   const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-  return html
-    .replace(/<title>[^<]*<\/title>/, `<title>${esc(m.title)}</title>`)
-    .replace(/(<meta property="og:title" content=")[^"]*(")/, `$1${esc(m.title)}$2`)
-    .replace(/(<meta property="og:description" content=")[^"]*(")/, `$1${esc(m.desc)}$2`)
-    .replace(/(<meta property="og:url" content=")[^"]*(")/, `$1${esc(url)}$2`)
-    .replace(/(<meta name="twitter:title" content=")[^"]*(")/, `$1${esc(m.title)}$2`)
-    .replace(/(<meta name="twitter:description" content=")[^"]*(")/, `$1${esc(m.desc)}$2`)
-    .replace(/(<meta name="description" content=")[^"]*(")/, `$1${esc(m.desc)}$2`);
+  const title = esc(m.title), desc = esc(m.desc), u = esc(url);
+  // Every value goes in through a function, never as a replacement string: a "$" followed by a digit is a
+  // backreference there, and the private-run description carries "$250", whose "$2" was read as group 2 and
+  // came out as a lone quote. Titles and descriptions are written by hand and can hold any "$", so no value
+  // is trusted to be free of one.
+  // A replacer gets (match, group1, group2, ..., offset, whole string), so the extra arguments shift when
+  // the pattern has no groups: read them only where the pattern really has them.
+  const putWhole = (re, val) => (h) => h.replace(re, () => val);
+  return putWhole(/<title>[^<]*<\/title>/, `<title>${title}</title>`)(html)
+    .replace(/(<meta property="og:title" content=")[^"]*(")/, (all, a, b) => a + title + b)
+    .replace(/(<meta property="og:description" content=")[^"]*(")/, (all, a, b) => a + desc + b)
+    .replace(/(<meta property="og:url" content=")[^"]*(")/, (all, a, b) => a + u + b)
+    .replace(/(<meta name="twitter:title" content=")[^"]*(")/, (all, a, b) => a + title + b)
+    .replace(/(<meta name="twitter:description" content=")[^"]*(")/, (all, a, b) => a + desc + b)
+    .replace(/(<meta name="description" content=")[^"]*(")/, (all, a, b) => a + desc + b);
 }
 
 function proxy(req, res) {
@@ -149,7 +160,7 @@ async function handle(req, res) {
   if (API_PROXY && path.startsWith("/api/")) return proxy(req, res);
   // servedRoute keeps the route the visitor asked for, so index.html can go out with that route's meta.
   let servedRoute = null;
-  if (path === "/" || path === "/findings" || path.startsWith("/findings/") || path === "/disclosure" || path === "/ten-teams" || path === "/tool-lie-payment" || path === "/mcp" || path === "/test" || path.startsWith("/test/") || path === "/challenge" || path.startsWith("/challenge/") || path.startsWith("/agent/") || path.startsWith("/run/")) {
+  if (path === "/" || path === "/findings" || path.startsWith("/findings/") || path === "/disclosure" || path === "/ten-teams" || path === "/tool-lie-payment" || path === "/mcp" || path === "/audit" || path === "/test" || path.startsWith("/test/") || path === "/challenge" || path.startsWith("/challenge/") || path.startsWith("/agent/") || path.startsWith("/run/")) {
     if (req.method === "GET") countVisit(req, path);
     servedRoute = path;
     path = "/index.html";
