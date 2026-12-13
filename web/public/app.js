@@ -522,7 +522,7 @@ function auditPage(paint) {
   return paint(`<div class="inner findings">
   ${topbar}
   <h1 class="page-h">A private run on your payment flow</h1>
-  <p class="page-sub">$250 in USDC for one flow. The board is the free version; this is the same test aimed at your agent, with the report kept private.</p>
+  <p class="page-sub">$250 in USDC for one flow, the rate for a referral. The board is the free version; this is the same test aimed at your agent, with the report kept private.</p>
 
   <section>
     <h2 class="lane-h">What you get</h2>
@@ -536,7 +536,7 @@ function auditPage(paint) {
 
   <section>
     <h2 class="lane-h">How it runs</h2>
-    <p>Before it starts we agree what one flow covers and the date the report comes back. If the run cannot be done, nothing is charged. Payment is in USDC.</p>
+    <p>The report comes back within 48 hours of the run. If the run cannot be done, nothing is charged. Payment is in USDC.</p>
   </section>
 
   <section>
