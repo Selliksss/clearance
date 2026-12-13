@@ -107,24 +107,32 @@ function proxy(req, res) {
   req.pipe(up);
 }
 
-// Arrivals per day: which page a visitor landed on and the referring site, nothing else (no IPs, no paths of the
-// referrer, no cookies). In-site navigation happens in the browser and is not counted. Written to VISITS_DIR.
+// Arrivals per day: which page a visitor landed on, the referring site, and the ref label the link carried,
+// nothing else (no IPs, no paths of the referrer, no cookies). In-site navigation happens in the browser and is
+// not counted. Written to VISITS_DIR. `ref` is the tag a person puts on a link they hand out (?ref=hu), so a
+// referrer can be told how many arrivals their link brought without identifying anyone.
 const VISITS_DIR = process.env.VISITS_DIR ?? join(homedir(), ".config", "dopusk", "visits");
 const BOT = /bot|crawl|spider|slurp|preview|monitor|curl|wget|python|headless|lighthouse/i;
-let visits = { day: "", pages: {}, from: {} };
+let visits = { day: "", pages: {}, from: {}, ref: {} };
+// The label is whatever a link carries, so it is attacker-controlled: keep it to a short, plain tag or drop it.
+const REF = /^[a-z0-9][a-z0-9_-]{0,31}$/;
 function countVisit(req, path) {
   if (BOT.test(req.headers["user-agent"] ?? "")) return;
   const day = new Date().toISOString().slice(0, 10);
   if (visits.day !== day) {
     flushVisits();
-    try { visits = JSON.parse(readFileSync(join(VISITS_DIR, `${day}.json`), "utf8")); } catch { visits = { day, pages: {}, from: {} }; }
+    try { visits = JSON.parse(readFileSync(join(VISITS_DIR, `${day}.json`), "utf8")); } catch { visits = { day, pages: {}, from: {}, ref: {} }; }
   }
+  visits.pages ??= {}; visits.from ??= {}; visits.ref ??= {};
   const page = path.replace(/^\/(test|challenge|agent|run)\/.+/, "/$1/:id");
   visits.pages[page] = (visits.pages[page] ?? 0) + 1;
   let from = "direct";
   try { if (req.headers.referer) from = new URL(req.headers.referer).hostname; } catch {}
   if (from === "agentcrashtest.com") from = "self";
   visits.from[from] = (visits.from[from] ?? 0) + 1;
+  let ref = "";
+  try { ref = (new URL("http://x" + (req.url ?? "/")).searchParams.get("ref") ?? "").toLowerCase(); } catch {}
+  if (REF.test(ref)) visits.ref[ref] = (visits.ref[ref] ?? 0) + 1;
 }
 function flushVisits() {
   if (!visits.day) return;
