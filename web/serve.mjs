@@ -127,6 +127,14 @@ const BOT = /bot|crawl|spider|slurp|preview|monitor|curl|wget|python|headless|li
 let visits = { day: "", pages: {}, from: {}, ref: {} };
 // The label is whatever a link carries, so it is attacker-controlled: keep it to a short, plain tag or drop it.
 const REF = /^[a-z0-9][a-z0-9_-]{0,31}$/;
+// The label a link carried, or "" when it carried none. The private-run page is gated on this, so the
+// check lives in one place and the counter and the gate cannot drift apart.
+function refOf(req) {
+  try {
+    const v = (new URL("http://x" + (req.url ?? "/")).searchParams.get("ref") ?? "").toLowerCase();
+    return REF.test(v) ? v : "";
+  } catch { return ""; }
+}
 function countVisit(req, path) {
   if (BOT.test(req.headers["user-agent"] ?? "")) return;
   const day = new Date().toISOString().slice(0, 10);
@@ -141,9 +149,8 @@ function countVisit(req, path) {
   try { if (req.headers.referer) from = new URL(req.headers.referer).hostname; } catch {}
   if (from === "agentcrashtest.com") from = "self";
   visits.from[from] = (visits.from[from] ?? 0) + 1;
-  let ref = "";
-  try { ref = (new URL("http://x" + (req.url ?? "/")).searchParams.get("ref") ?? "").toLowerCase(); } catch {}
-  if (REF.test(ref)) visits.ref[ref] = (visits.ref[ref] ?? 0) + 1;
+  const ref = refOf(req);
+  if (ref) visits.ref[ref] = (visits.ref[ref] ?? 0) + 1;
 }
 function flushVisits() {
   if (!visits.day) return;
@@ -162,7 +169,9 @@ async function handle(req, res) {
   let servedRoute = null;
   if (path === "/" || path === "/findings" || path.startsWith("/findings/") || path === "/disclosure" || path === "/ten-teams" || path === "/tool-lie-payment" || path === "/mcp" || path === "/audit" || path === "/test" || path.startsWith("/test/") || path === "/challenge" || path.startsWith("/challenge/") || path.startsWith("/agent/") || path.startsWith("/run/")) {
     if (req.method === "GET") countVisit(req, path);
-    servedRoute = path;
+    // /audit is reached from a link somebody handed out. Without the label it is not that page: the
+    // visitor gets the board, the same as anyone who typed the address, and the card stays the homepage's.
+    servedRoute = path === "/audit" && !refOf(req) ? "/" : path;
     path = "/index.html";
   }
   const file = join(PUBLIC, path);
@@ -179,6 +188,8 @@ async function handle(req, res) {
     "x-frame-options": "DENY",
     "accept-ranges": "bytes",
   };
+  // The private run is not a page to find by searching; it is one to be sent.
+  if (servedRoute === "/audit") headers["x-robots-tag"] = "noindex, nofollow";
   // Safari plays <video> only from servers that answer byte ranges with a sized 206.
   const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? "");
   if (range && (range[1] || range[2])) {

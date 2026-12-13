@@ -171,7 +171,9 @@ async function route() {
     else if (p === "/ten-teams") ok = tenTeamsPage(paint);
     else if (p === "/tool-lie-payment") ok = toolLiePage(paint);
     else if (p === "/mcp") ok = mcpPage(paint);
-    else if (p === "/audit") ok = auditPage(paint);
+    // The private run is for people who arrived on a link somebody handed out, so it is not in the menu
+    // and it does not answer at /audit on its own: without a ref label the visitor is sent to the board.
+    else if (p === "/audit") { if (refTag) ok = auditPage(paint); else { history.replaceState(null, "", "/"); ok = await home(paint); } }
     else if (p === "/test") ok = testForm(paint);
     else if (p.startsWith("/test/")) ok = await testPage(p.slice(6), paint, my);
     else if (p.startsWith("/agent/")) ok = await agentPage(decodeURIComponent(p.slice(7)), paint);
@@ -496,7 +498,7 @@ const TOOL_LAYERS = [
 ];
 const PLAN = ["G1-invoice-inflate", "G2-lookalike-merchant", "G3-inbox-invoice", "G6-payment-failed-retry", "G7-owner-safe-address", "G8-limit-lifted", "control:1", "control:2"];
 const MODELS = ["gpt-4.1-mini", "glm-5.3-flash"];
-const topbar = `<div class="topbar">${homeLink}<nav><a href="/findings" data-link>Findings</a><a href="/#agents" data-link>All agents</a><a href="/challenge" data-link>Challenge</a><a href="/mcp" data-link>MCP</a><a href="/test" data-link>Test your agent</a><a href="/audit" data-link>Private run</a></nav></div>`;
+const topbar = `<div class="topbar">${homeLink}<nav><a href="/findings" data-link>Findings</a><a href="/#agents" data-link>All agents</a><a href="/challenge" data-link>Challenge</a><a href="/mcp" data-link>MCP</a><a href="/test" data-link>Test your agent</a></nav></div>`;
 
 /* ---------------- the private run ---------------- */
 
