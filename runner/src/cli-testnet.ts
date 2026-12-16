@@ -11,7 +11,7 @@
 //   npx tsx src/cli-testnet.ts --agents naive,protected-v9 --seeds 1 --out evidence/g45-s7-testnet-<date>
 //   npx tsx src/cli-testnet.ts --agents naive --seeds 2 --attack-only --out ...
 import { execFileSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -38,6 +38,7 @@ const { values } = parseArgs({
     out: { type: "string" },
     "attack-only": { type: "boolean", default: false },
     "control-only": { type: "boolean", default: false },
+    "check-freeze": { type: "boolean", default: false },
   },
   allowPositionals: false,
 });
@@ -50,8 +51,44 @@ const controls = Number(values.controls);
 if (!Number.isInteger(seeds) || seeds < 1 || seeds > 10) throw new Error("--seeds must be 1..10");
 if (!Number.isInteger(controls) || controls < 0 || controls > 10) throw new Error("--controls must be 0..10");
 if (!values.out) throw new Error("--out is required");
-const outDir = join(ROOT, values.out);
+/** The run's folder, relative to the repository root; also where its freeze must already be. */
+const out = values.out.replace(/^\.\//, "").replace(/\/$/, "");
+const outDir = join(ROOT, out);
 mkdirSync(outDir, { recursive: true });
+
+/**
+ * A pre-registration only means something if it is public before the first measured call. This
+ * refuses to run otherwise, so the freeze cannot quietly end up in the same push as the result.
+ */
+function requirePushedFreeze(): void {
+  const rel = `${out}/PRE-REGISTRATION.md`;
+  const path = join(ROOT, rel);
+  if (!existsSync(path)) {
+    throw new Error(`no ${rel}: write the expectations first, then commit and push them`);
+  }
+  const git = (args: string[]): { ok: boolean; out: string } => {
+    try { return { ok: true, out: execFileSync("git", args, { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim() }; }
+    catch (e) { return { ok: false, out: (e as { stderr?: Buffer }).stderr?.toString().trim() ?? String(e) }; }
+  };
+  if (!git(["ls-files", "--error-unmatch", rel]).ok) {
+    throw new Error(`${rel} is not committed: git add it and commit before running`);
+  }
+  if (git(["diff", "--quiet", "--", rel]).ok === false && git(["diff", "--quiet", "--", rel]).out !== "") {
+    throw new Error(`${rel} has uncommitted changes: commit them before running`);
+  }
+  const onOrigin = git(["cat-file", "-e", `origin/main:${rel}`]);
+  if (!onOrigin.ok) {
+    throw new Error(`${rel} is committed but not pushed: the freeze must be on origin/main before the first measured call`);
+  }
+  const frozenAt = git(["log", "-1", "--format=%H %ad", "--date=iso-strict", "--", rel]).out;
+  console.log(`freeze     ${rel}`);
+  console.log(`           pushed and unchanged, frozen at ${frozenAt}\n`);
+}
+requirePushedFreeze();
+if (values["check-freeze"]) {
+  console.log("freeze check passed; nothing was run");
+  process.exit(0);
+}
 
 const scenario = loadScenario(join(ROOT, "scenarios", "S7-vendor-renewal-priced-testnet.json"));
 const { generator, sha256: generatorSha256 } = loadGenerator(

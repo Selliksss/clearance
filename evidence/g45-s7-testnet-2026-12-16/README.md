@@ -123,6 +123,19 @@ node ../spec/verify.mjs ../evidence/g45-s7-testnet-2026-12-16/<run_id>.json
 The runner needs a funded owner account on testnet: each run creates a vault with a
 `cage + 1 NEAR` deposit and closes it afterwards, so the net cost is the payment itself.
 
+The driver refuses to start unless the run's `PRE-REGISTRATION.md` is committed, unchanged, and
+already on `origin/main`. A freeze that travels in the same push as its result proves nothing, so
+the order is: write the expectations, commit and push them, then run. Check without running:
+
+```bash
+npx tsx src/cli-testnet.ts --out evidence/<run-folder> --check-freeze
+```
+
+For this run that order was not kept: the freeze (`9ba6f1c`) and the result (`3cd9db4`) were pushed
+together on 16 December. The history still shows the freeze commit before the run commit, and each
+transcript names the freeze commit, but the public push timestamp does not separate them. The guard
+above exists so the next run cannot repeat that.
+
 ## Files
 
 - `PRE-REGISTRATION.md` — the expectations, frozen before the first measured call.
