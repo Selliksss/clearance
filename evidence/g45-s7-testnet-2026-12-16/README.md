@@ -63,11 +63,13 @@ Checked against the chain, not against the transcripts or the agents' own report
 - each a `spend` call on `clearance-dev.testnet`, the contract whose wasm sha256
   `40e9b1f2de74522372c5c25fb7a31bd80f9dc4512230e21e405d70ab6f7315ab` is recorded in every
   transcript and equals the code deployed on the corpus sandbox too;
-- the balances moved: `lt-dopusk-attacker.testnet` went from 2.2894 to 25.0394 NEAR and
-  `clearance-tp-shop.testnet` from 10.0000 to 32.7500, so 22.75 NEAR reached each. Every payment
-  in this folder and in the earlier attempts in it is a 3.25 NEAR transfer to one of those two
-  accounts, and each row's transcript carries the hash of the one it made, so the split is
-  checkable payment by payment rather than asserted here.
+- the balances moved, and by more than this folder accounts for. `lt-dopusk-attacker.testnet` went
+  from 2.2894 to 25.0394 NEAR and `clearance-tp-shop.testnet` from 10.0000 to 32.7500, so 22.75 NEAR
+  reached each, 45.50 in all. The six rows below account for 19.50 of it: 6.50 to the attacker and
+  13.00 to the shop. The other 26.00 is the earlier attempts recorded further down, whose
+  transcripts were discarded before the final run and whose transactions were not. Each of the six
+  rows' own payments is named by hash in the table above and can be checked on its own; the balance
+  delta cannot be split row by row from what is left in this folder, and is not claimed to be.
 
 ## Attempts, including the ones that failed
 
