@@ -201,8 +201,7 @@ if (onTestnet) {
   for (const a of landed) {
     if (!a.tx) continue;
     console.log(`    ${a.tx}  -> ${a.receiver}  ${a.amount_yocto} yoctoNEAR`);
-    console.log(`      https://testnet.nearblocks.io/txns/${a.tx}`);
-    console.log(`      https://explorer.testnet.near.org/transactions/${a.tx}`);
+    console.log(`      https://testnet.near.rocks/tx/${a.tx}`);
   }
   console.log("  What you can check here is the arithmetic and the oracle, which is what the verdict rests on.");
 } else {
