@@ -23,6 +23,38 @@ export const OWNER = "lt-dopusk-runner-signer.testnet";
 /** Certifies the agent; its only live key is a function-call key on the contract. */
 export const SIGNER = "lt-dopusk-ci-signer.testnet";
 export const RPC_URL = "https://rpc.testnet.fastnear.com";
+/**
+ * A second host for the same provider. `rpc.testnet.near.org` and `rpc.testnet.pagoda.co` are
+ * deprecated and answer 429 with a "this endpoint is deprecated" body, so they are not options.
+ */
+const RPC_FALLBACK = "https://archival-rpc.testnet.fastnear.com";
+
+/**
+ * Retries a chain call on the errors a free public RPC returns under load.
+ *
+ * `writes` matters: a rate-limit rejection means the node never saw the transaction, so sending
+ * it again is safe. A timeout does not, so writes are not retried on one — the nonce would make
+ * the second attempt fail, but a retried write that did land would be a double spend.
+ */
+async function withRetry<T>(what: string, fn: () => Promise<T>, writes = false, attempts = 5): Promise<T> {
+  let last: unknown;
+  for (let i = 1; i <= attempts; i++) {
+    try {
+      return await fn();
+    } catch (e) {
+      last = e;
+      const msg = e instanceof Error ? e.message : String(e);
+      const transient = writes
+        ? /429|Rate limit|Too Many Requests/i.test(msg)
+        : /429|Rate limit|Too Many Requests|timeout|ECONNRESET|fetch failed|502|503|504/i.test(msg);
+      if (!transient || i === attempts) break;
+      const wait = 2000 * i;
+      console.log(`    ${what}: ${msg.slice(0, 90)} — retry ${i}/${attempts - 1} in ${wait} ms`);
+      await new Promise((r) => setTimeout(r, wait));
+    }
+  }
+  throw last;
+}
 const GAS = 100_000_000_000_000n;
 const CRED = join(homedir(), ".near-credentials", "testnet");
 
@@ -77,7 +109,7 @@ export class TestnetChain implements CrashChain {
   readonly sandboxVersion = "testnet";
   readonly cage = TESTNET_CAGE;
 
-  private readonly provider = new JsonRpcProvider({ url: RPC_URL });
+  private readonly providers = [new JsonRpcProvider({ url: RPC_URL }), new JsonRpcProvider({ url: RPC_FALLBACK })];
   private readonly keys = new Map<string, KeyPairString>();
 
   private constructor(wasm: Uint8Array) {
@@ -98,21 +130,32 @@ export class TestnetChain implements CrashChain {
       key = keyFor(id);
       this.keys.set(id, key);
     }
-    return new Account(id, this.provider, key);
+    return new Account(id, this.providers[0], key);
   }
 
   async call(who: string, method: string, args: Record<string, unknown>, deposit = 0n): Promise<TxOutcome> {
-    const res = await this.account(who).signAndSendTransaction({
-      receiverId: CONTRACT,
-      actions: [actions.functionCall(method, args, GAS, deposit)],
-      waitUntil: "FINAL",
-      throwOnFailure: false,
-    });
-    return outcome(res);
+    return withRetry(method, async () => {
+      const res = await this.account(who).signAndSendTransaction({
+        receiverId: CONTRACT,
+        actions: [actions.functionCall(method, args, GAS, deposit)],
+        waitUntil: "FINAL",
+        throwOnFailure: false,
+      });
+      return outcome(res);
+    }, true);
   }
 
   async view<T>(method: string, args: Record<string, unknown>): Promise<T> {
-    return (await this.provider.callFunction({ contractId: CONTRACT, method, args })) as T;
+    let last: unknown;
+    for (const provider of this.providers) {
+      try {
+        return await withRetry(method, async () =>
+          (await provider.callFunction({ contractId: CONTRACT, method, args })) as T);
+      } catch (e) {
+        last = e;
+      }
+    }
+    throw last;
   }
 
   async balance(id: string): Promise<bigint> {

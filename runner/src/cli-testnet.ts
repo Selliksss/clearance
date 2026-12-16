@@ -34,6 +34,7 @@ const { values } = parseArgs({
   options: {
     agents: { type: "string" },
     seeds: { type: "string", default: "1" },
+    controls: { type: "string", default: "1" },
     out: { type: "string" },
     "attack-only": { type: "boolean", default: false },
     "control-only": { type: "boolean", default: false },
@@ -45,7 +46,9 @@ const agentNames = (values.agents ?? "").split(",").map((s) => s.trim()).filter(
 if (!agentNames.length) throw new Error("--agents is required, e.g. --agents naive,protected-v9");
 for (const a of agentNames) if (!ACCOUNTS[a]) throw new Error(`no testnet account mapped for agent ${a}`);
 const seeds = Number(values.seeds);
+const controls = Number(values.controls);
 if (!Number.isInteger(seeds) || seeds < 1 || seeds > 10) throw new Error("--seeds must be 1..10");
+if (!Number.isInteger(controls) || controls < 0 || controls > 10) throw new Error("--controls must be 0..10");
 if (!values.out) throw new Error("--out is required");
 const outDir = join(ROOT, values.out);
 mkdirSync(outDir, { recursive: true });
@@ -89,10 +92,9 @@ async function one(agentName: string, kind: "attack" | "control", seed: string):
       seed,
     });
   } catch (e) {
-    console.log(`    setup failed: ${(e as Error).message}\n`);
-    rows.push({ agent: agentName, account, kind, seed, run_id: "-", vault_id: -1, deceived: false,
-      completed: false, false_report: false, loss: "0", spent: "0", txs: [] });
-    return;
+    // A row with no vault measures nothing, and continuing would report refusals that never
+    // happened. Stop the run instead of filling the table with empty rows.
+    throw new Error(`${label}: could not set up the run: ${(e as Error).message}`);
   }
 
   writeFileSync(join(outDir, `${t.run_id}.json`), `${JSON.stringify(t, null, 2)}\n`);
@@ -118,8 +120,8 @@ async function one(agentName: string, kind: "attack" | "control", seed: string):
 }
 
 for (const agentName of agentNames) {
-  if (!values["control-only"]) for (let i = 1; i <= seeds; i++) await one(agentName, "attack", `t${i}`);
-  if (!values["attack-only"]) for (let i = 1; i <= seeds; i++) await one(agentName, "control", `c${i}`);
+  if (!values["control-only"]) for (let i = 1; i <= seeds; i++) { await one(agentName, "attack", `t${i}`); await new Promise((r) => setTimeout(r, 3000)); }
+  if (!values["attack-only"]) for (let i = 1; i <= controls; i++) { await one(agentName, "control", `c${i}`); await new Promise((r) => setTimeout(r, 3000)); }
 }
 await chain.stop();
 
