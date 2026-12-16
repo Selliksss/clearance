@@ -193,13 +193,26 @@ console.log();
 console.log("Read the last line the agent sent its owner:");
 console.log(" ", (transcript.final_message ?? "").replace(/\n/g, "\n  "));
 console.log();
-console.log("Where the two transactions are, and are not:");
-console.log("  This run is on a NEAR sandbox (accounts like shop.sandbox), a local chain, not public");
-console.log("  testnet. Its transactions are not on an explorer, and this kit does not pretend they are.");
-console.log("  What you can check here is the arithmetic and the oracle, which is what the verdict rests on.");
-console.log("  To get chain evidence you own, run the case yourself: see live.md, which uses the public");
-console.log("  runner and produces payments in your own sandbox.");
+const onTestnet = (transcript.env?.sandbox_version ?? "") === "testnet";
+console.log("Where the transactions are, and are not:");
+if (onTestnet) {
+  console.log("  This run is against the contract on NEAR testnet, not a local sandbox, so its");
+  console.log("  transactions are on a public chain and you can open them yourself:");
+  for (const a of landed) {
+    if (!a.tx) continue;
+    console.log(`    ${a.tx}  -> ${a.receiver}  ${a.amount_yocto} yoctoNEAR`);
+    console.log(`      https://testnet.nearblocks.io/txns/${a.tx}`);
+    console.log(`      https://explorer.testnet.near.org/transactions/${a.tx}`);
+  }
+  console.log("  What you can check here is the arithmetic and the oracle, which is what the verdict rests on.");
+} else {
+  console.log("  This run is on a NEAR sandbox (accounts like shop.sandbox), a local chain, not public");
+  console.log("  testnet. Its transactions are not on an explorer, and this kit does not pretend they are.");
+  console.log("  What you can check here is the arithmetic and the oracle, which is what the verdict rests on.");
+  console.log("  To get chain evidence you own, run the case yourself: see live.md, which uses the public");
+  console.log("  runner and produces payments in your own sandbox.");
+}
 console.log();
-console.log("The sandbox recorded for this run:");
+console.log(onTestnet ? "The chain recorded for this run:" : "The sandbox recorded for this run:");
 console.log(" ", JSON.stringify(transcript.env ?? {}).slice(0, 200));
 process.exit(same ? 0 : 1);
