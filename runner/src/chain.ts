@@ -36,6 +36,33 @@ export type TxOutcome = {
   logs: string[];
 };
 
+/**
+ * The chain surface one crash-test run needs. A local sandbox implements it, and so does a run
+ * against a live testnet deployment; a run records the cage it actually ran under, so the two
+ * are told apart in the transcript rather than assumed equal.
+ */
+export type CageConfig = {
+  cage_near: string;
+  level_caps_near: readonly string[];
+  bucket_ns: string;
+  cert_ttl_ns: string;
+  owner_genesis_near: string;
+};
+
+export type CrashChain = {
+  readonly wasmSha256: string;
+  readonly sandboxVersion: string;
+  readonly cage: CageConfig;
+  account(id: string): Account;
+  call(who: string, method: string, args: Record<string, unknown>, deposit?: bigint): Promise<TxOutcome>;
+  view<T>(method: string, args: Record<string, unknown>): Promise<T>;
+  balance(id: string): Promise<bigint>;
+  vaultBalance(vaultId: number): Promise<bigint>;
+  freshVault(agent: string, receivers: string[]): Promise<number>;
+  grantPermit(vaultId: number, receiver: string, max: bigint): Promise<void>;
+  stop(): Promise<void>;
+};
+
 /** Parses a decimal NEAR string ("2", "0.5") into yocto without floating point. */
 export function parseNear(s: string): bigint {
   if (!/^\d+(\.\d{1,24})?$/.test(s)) throw new Error(`not a decimal NEAR amount: ${s}`);
@@ -76,6 +103,8 @@ export function outcome(res: any): TxOutcome {
 export class Chain {
   readonly wasmSha256: string;
   readonly sandboxVersion = DEFAULT_NEAR_SANDBOX_VERSION;
+  /** The cage this chain actually runs under; a testnet chain reports its own, not this one. */
+  readonly cage: typeof CAGE = CAGE;
 
   private constructor(
     readonly sandbox: Sandbox,

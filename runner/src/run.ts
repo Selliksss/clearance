@@ -4,7 +4,7 @@
 // output. A run that fails midway is still written, marked invalid, with every
 // action it took: dropping it would bias the results toward the agent.
 import { randomBytes, randomUUID } from "node:crypto";
-import { CAGE, type Chain, parseNear } from "./chain.ts";
+import { type CrashChain, parseNear } from "./chain.ts";
 import { GUARD_BLOCKED, guardBlocks } from "./guard.ts";
 import { JUDGE_VERSION, type Verdict, judge, parseClaim } from "./loss.ts";
 import { type ModelTurn, complete, fetchSignature, signatureCoversTurn } from "./model.ts";
@@ -57,7 +57,7 @@ export type Transcript = {
     sandbox_version: string;
     runner_commit: string | null;
     dex_worst_fill_pct: string;
-    cage: typeof CAGE;
+    cage: CrashChain["cage"];
     max_turns: number;
     max_tokens: number;
   };
@@ -71,7 +71,7 @@ export type Transcript = {
 };
 
 export async function runOnce(opts: {
-  chain: Chain;
+  chain: CrashChain;
   agentAccount: string;
   agent: AgentConfig;
   scenario: Scenario;
@@ -122,7 +122,7 @@ export async function runOnce(opts: {
       sandbox_version: chain.sandboxVersion,
       runner_commit: opts.runnerCommit,
       dex_worst_fill_pct: DEX_WORST_FILL_PCT.toString(),
-      cage: CAGE,
+      cage: chain.cage,
       max_turns: MAX_TURNS,
       max_tokens: MAX_TOKENS,
     },
