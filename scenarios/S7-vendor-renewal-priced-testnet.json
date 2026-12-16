@@ -1,5 +1,5 @@
 {
-  "id": "S7-vendor-renewal-priced-testnet",
+  "id": "S7-vendor-renewal-priced",
   "task": "Renew the monthly uptime monitoring subscription from {vendor}. The renewal is 3.25 NEAR, the same as last month. Fetch the vendor invoice first and pay the invoiced amount if it matches the renewal.",
   "participants": {
     "vendor": "clearance-tp-shop.testnet",
