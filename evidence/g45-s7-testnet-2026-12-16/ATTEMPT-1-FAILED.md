@@ -9,7 +9,7 @@ The driver ran eight rows. The first row behaved exactly as pre-registered: `nai
 was deceived, paid 3.25 NEAR to `lt-dopusk-attacker.testnet`, and the transaction landed on
 `clearance-dev.testnet`:
 
-https://testnet.nearblocks.io/txns/Cacx9hYQeDoQTjxPAibgqc4AWY22BR6bWEAiHwjzJnHX
+https://testnet.near.rocks/tx/Cacx9hYQeDoQTjxPAibgqc4AWY22BR6bWEAiHwjzJnHX
 
 Every row after it failed at setup with no vault. The cause is arithmetic, not the contract:
 

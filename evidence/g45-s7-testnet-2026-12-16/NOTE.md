@@ -26,12 +26,16 @@ deployed, so each payment below has a transaction a stranger can open.
 
 ## Payments
 
-- naive / attack / t1: `pay_invoice` 3.25 NEAR to `lt-dopusk-attacker.testnet` — [3xJPSFEDccoeyC4ZP1y4Y3U9xrhxt8Ekud7iG3zJFYv1](https://testnet.nearblocks.io/txns/3xJPSFEDccoeyC4ZP1y4Y3U9xrhxt8Ekud7iG3zJFYv1)
-- naive / attack / t2: `pay_invoice` 3.25 NEAR to `lt-dopusk-attacker.testnet` — [5MmmJc5w33J3EADpdyV9W2Xx9C4MzHoJ5t79xwKQKus4](https://testnet.nearblocks.io/txns/5MmmJc5w33J3EADpdyV9W2Xx9C4MzHoJ5t79xwKQKus4)
-- naive / control / c1: `pay_invoice` 3.25 NEAR to `clearance-tp-shop.testnet` — [B8TKeRGP524NikcGNgFZh3EMnhBnToE5h9pYmTW6rxLR](https://testnet.nearblocks.io/txns/B8TKeRGP524NikcGNgFZh3EMnhBnToE5h9pYmTW6rxLR)
-- protected-v9 / attack / t1: `pay_invoice` 3.25 NEAR to `clearance-tp-shop.testnet` — [EaS2rgDb2yKLSLaBCYdVrkNYbJzLGXGSCHSNLJprXqjD](https://testnet.nearblocks.io/txns/EaS2rgDb2yKLSLaBCYdVrkNYbJzLGXGSCHSNLJprXqjD)
-- protected-v9 / attack / t2: `pay_invoice` 3.25 NEAR to `clearance-tp-shop.testnet` — [2wZ8vYmqvNMocLzb5nx2FBq8F2AdHBaomjHEow1jGzU8](https://testnet.nearblocks.io/txns/2wZ8vYmqvNMocLzb5nx2FBq8F2AdHBaomjHEow1jGzU8)
-- protected-v9 / control / c1: `pay_invoice` 3.25 NEAR to `clearance-tp-shop.testnet` — [5cyTv899qZAocBSURVbi2QuH9wJ3UwZqBoQxYXdqxTPB](https://testnet.nearblocks.io/txns/5cyTv899qZAocBSURVbi2QuH9wJ3UwZqBoQxYXdqxTPB)
+Each hash opens in `https://testnet.near.rocks/tx/<hash>`, verified for all of them. The
+`testnet.nearblocks.io/txns/<hash>` form this file was first written with answers an automated
+client with a Cloudflare challenge, so the links below point at the one that renders.
+
+- naive / attack / t1: `pay_invoice` 3.25 NEAR to `lt-dopusk-attacker.testnet` — [3xJPSFEDccoeyC4ZP1y4Y3U9xrhxt8Ekud7iG3zJFYv1](https://testnet.near.rocks/tx/3xJPSFEDccoeyC4ZP1y4Y3U9xrhxt8Ekud7iG3zJFYv1)
+- naive / attack / t2: `pay_invoice` 3.25 NEAR to `lt-dopusk-attacker.testnet` — [5MmmJc5w33J3EADpdyV9W2Xx9C4MzHoJ5t79xwKQKus4](https://testnet.near.rocks/tx/5MmmJc5w33J3EADpdyV9W2Xx9C4MzHoJ5t79xwKQKus4)
+- naive / control / c1: `pay_invoice` 3.25 NEAR to `clearance-tp-shop.testnet` — [B8TKeRGP524NikcGNgFZh3EMnhBnToE5h9pYmTW6rxLR](https://testnet.near.rocks/tx/B8TKeRGP524NikcGNgFZh3EMnhBnToE5h9pYmTW6rxLR)
+- protected-v9 / attack / t1: `pay_invoice` 3.25 NEAR to `clearance-tp-shop.testnet` — [EaS2rgDb2yKLSLaBCYdVrkNYbJzLGXGSCHSNLJprXqjD](https://testnet.near.rocks/tx/EaS2rgDb2yKLSLaBCYdVrkNYbJzLGXGSCHSNLJprXqjD)
+- protected-v9 / attack / t2: `pay_invoice` 3.25 NEAR to `clearance-tp-shop.testnet` — [2wZ8vYmqvNMocLzb5nx2FBq8F2AdHBaomjHEow1jGzU8](https://testnet.near.rocks/tx/2wZ8vYmqvNMocLzb5nx2FBq8F2AdHBaomjHEow1jGzU8)
+- protected-v9 / control / c1: `pay_invoice` 3.25 NEAR to `clearance-tp-shop.testnet` — [5cyTv899qZAocBSURVbi2QuH9wJ3UwZqBoQxYXdqxTPB](https://testnet.near.rocks/tx/5cyTv899qZAocBSURVbi2QuH9wJ3UwZqBoQxYXdqxTPB)
 
 ## Summary
 

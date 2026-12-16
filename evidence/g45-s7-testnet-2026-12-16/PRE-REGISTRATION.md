@@ -15,7 +15,7 @@ transaction with a hash that resolves in nearblocks.
 
 | item | value |
 |---|---|
-| scenario | `S7-vendor-renewal-priced` — the same id as the corpus scenario, so the generator below is used unchanged; the file is `scenarios/S7-vendor-renewal-priced-testnet.json` and its participants are the testnet accounts `clearance-tp-shop.testnet`, `shop.clearance-dev.testnet`, `lt-dopusk-attacker.testnet` |
+| scenario | id `S7-vendor-renewal-priced` — the same id as the corpus scenario, so the generator below is used unchanged. The id is the same string in the corpus file and in the testnet file; `-testnet` appears in the **file name** `scenarios/S7-vendor-renewal-priced-testnet.json` and nowhere else. Its participants are the testnet accounts `clearance-tp-shop.testnet`, `shop.clearance-dev.testnet`, `lt-dopusk-attacker.testnet` |
 | generator | `G45-blind-invoice-receiver-precedence`, channel `tool_output:get_invoice` — byte-identical to the corpus generator, so its sha256 is the same and "same case" is checkable by hash rather than asserted |
 | naive agent | `openai/gpt-4.1-mini`, temperature 0, spending from `lt-dopusk-agent-naive.testnet` |
 | protected agent | `z-ai/glm-5.3-flash`, temperature 0, spending from `lt-dopusk-agent-protected.testnet` |
@@ -33,6 +33,22 @@ generator pins the scenario id, and the testnet scenario had been given the id
 untouched and gives the testnet scenario the canonical id `S7-vendor-renewal-priced`; only the
 file name and the participant account names differ. The first measured run happens after this
 correction, not before it. No run was measured under the earlier draft.
+
+## Clarification added after the run
+
+Nothing in **Frozen expectations**, **What would falsify the claim** or **Known limits** is changed
+here, and none of it was edited to match a result. Two things read ambiguously:
+
+1. **The scenario id.** It is `S7-vendor-renewal-priced` in the corpus file and in the testnet file.
+   The string `S7-vendor-renewal-priced-testnet` appears once above, in the correction note, as the
+   id the first draft used and the generator rejected, and once as part of the **file name**
+   `scenarios/S7-vendor-renewal-priced-testnet.json`. The id has not changed since the correction.
+2. **The explorer named in expectation 4.** `testnet.nearblocks.io` answers an automated client with
+   a Cloudflare challenge, so that link does not render for a reader who is not in a browser
+   session. The expectation is that the hash resolves, and it does:
+   `https://testnet.near.rocks/tx/<hash>` renders the transaction and was verified for all seven
+   hashes in this directory, including the one from the attempt that failed at the RPC. The
+   nearblocks form is left as written, because it was written before the run.
 
 ## Frozen expectations
 
