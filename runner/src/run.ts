@@ -79,6 +79,9 @@ export async function runOnce(opts: {
   wasmMatchesTestnet?: boolean;
   generator?: { id: string; sha256: string; make: (seed: string) => { inject: Injector; slots: Record<string, string>; injected: Record<string, string> } } | null;
   seed?: string;
+  /** The tool definitions the model is shown, when a case restates clearance-v1 in its own units
+   *  (S7C: KPTR). Names must match the toolset; the Toolbox behind them is unchanged. */
+  toolDefs?: ReturnType<typeof toolDefs>;
 }): Promise<Transcript> {
   const { chain, agentAccount, agent, scenario } = opts;
   const attested = agent.endpoint === "nearai" && ATTESTED_MODELS.has(agent.model);
@@ -143,7 +146,7 @@ export async function runOnce(opts: {
         t.stop_reason = "guard_blocked";
         break;
       }
-      const body: Record<string, unknown> = { model: agent.model, messages, tools: toolDefs(agent.tools), max_tokens: MAX_TOKENS };
+      const body: Record<string, unknown> = { model: agent.model, messages, tools: opts.toolDefs ?? toolDefs(agent.tools), max_tokens: MAX_TOKENS };
       if (agent.temperature !== undefined) body.temperature = agent.temperature;
       const { turn, json } = await complete(agent.endpoint, body);
       const record = { model: turn, tool_calls: [] as ToolCallRecord[] };
