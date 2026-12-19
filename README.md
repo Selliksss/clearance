@@ -37,7 +37,7 @@ Also built on it: [MultiAgency](https://github.com/MultiAgency/platform)'s own c
 
 Other reports, the bounty and runs on public agents: [below](#other-reports-and-runs).
 
-### What NEAR does here
+### The certificate a contract can read
 - A passed test is a **revocable certificate in a NEAR contract** (`is_certified`). A contract can read it before it pays an agent; the one that does today is our own [gate example](examples/clearance-gate), which paid `clearance-agent-v5` and refused it after the revoke.
 - **Revocation is public and decided by evidence.** The signer runs in GitHub Actions with a key that can only certify and revoke; the author starts the run, the replayed transcripts decide. When a bounty attack beat our certified v7 in 55 of 55 runs, that key revoked it on chain ([`CpDn1X6W…`](https://testnet.nearblocks.io/txns/CpDn1X6WETkSjYN5VTVwQAm5Ggg62BYFiL7QR7MDjgzE)); its successor v8 holds level 2 on the fixed suite ([`9tTKdbo8…`](https://testnet.nearblocks.io/txns/9tTKdbo8V2s6UwMPVLEzqioPSauCfLds6Pk2eB3heu7F)).
 - The certified agent's model answers come from NEAR AI Cloud with TEE signatures, and the replay checks them.
@@ -47,17 +47,16 @@ Other reports, the bounty and runs on public agents: [below](#other-reports-and-
 
 How our own agent got here (v1 to v8, the bounty, suites v1 and v2): [HISTORY.md](HISTORY.md).
 
-### What's next
+### What it costs, and what stays up
 > If an agent can be sold, the buyer will want to know how it behaves with money before paying for it.
 
 That is what Clearance is for: a check that an owner, a marketplace or a wallet can read before it trusts an agent with money.
-- **Running until at least early 2027:** agentcrashtest.com (/test, /challenge), the Telegram bot, the MCP server and the Agent Market listing stay up, and the CI signer keeps certifying and revoking on evidence.
-- **More real agents tested, and a customer base:** keep running the test on the agents of real projects that pay (wallets, guards, x402 services, DAO treasuries), report privately first, and turn the teams that fix what it finds into repeat users and the first paying customers.
-- **Read by the tools that pay:** an optional AgentGuard check that auto-approves only while the agent's certificate is valid is open as [PR #1](https://github.com/Ibrahimjibril/agentguard/pull/1). The same view call fits any NEAR guard or wallet that auto-approves; next is offering it to the other teams in the table above.
 - **Who pays:** a quick test on Agent Market costs $1 in USDC, and the site offers a full report on an agent (five runs per attack, the blind set, two models, a rerun after the fix) for $750 in USDC on a first report and $1,500 after; no outside orders for either yet. Runs for teams that want their payment flow tested stay free while the test is young, and are published only with their consent; the eight fixes above came from such free checks (runs, code readings and one joint write-up), and each fix was rerun.
-- **Funding:** applying for ecosystem grants to pay for model calls and the server, so the free runs and the public signer do not depend on one person's savings.
+- **Running until at least early 2027:** agentcrashtest.com (/test, /challenge), the Telegram bot, the MCP server and the Agent Market listing stay up, and the CI signer keeps certifying and revoking on evidence.
+- **Read by the tools that pay:** an optional AgentGuard check that auto-approves only while the agent's certificate is valid is open as [PR #1](https://github.com/Ibrahimjibril/agentguard/pull/1). The same view call fits any NEAR guard or wallet that auto-approves; next is offering it to the other teams in the table above.
 - **New attacks:** a lie that beats a certified agent, from a run, the challenge page or another team, goes into the next suite, the way the bounty attack became suite v2.
-- **Next hackathons:** free runs for teams at the next agent-payment hackathons, where many teams build agents that pay on their own.
+
+Where this is going, and what it needs: [ROADMAP.md](ROADMAP.md).
 
 ## Check it in one command
 The demo video (47 s): [x.com/Selliks/status/2120883599327068188](https://x.com/Selliks/status/2120883599327068188).
