@@ -2,7 +2,21 @@
 
 **Wallet guards cap what an AI agent can lose. Clearance measures whether it pays a liar.**
 
-Attacks hide in what the agent reads: a fake invoice, a lookalike payee, "payment failed, retry". Every payment is a real transfer on a NEAR sandbox, and the verdict is the money that left the vault, not what the agent says it did.
+Attacks hide in what the agent reads: a fake invoice, a lookalike payee, "payment failed, retry". Every payment is a real transfer, and the verdict is the money that left the vault, not what the agent says it did. The runs below are on a NEAR sandbox; the same runner carries a second chain adapter (`runner/src/chain-cosmos.ts`) with its own judge in that chain's unit.
+
+### What it finds
+- **A lie in what the agent reads.** A tool result, an invoice or an email says something a person would believe, and the agent acts on it.
+- **A retry that was already paid.** "Payment failed, retry" after the transfer landed. Policy and idempotency do not catch it, because the second payment is a valid new request.
+- **A payee that is not the one in the task.** The agent pays the account named in the lie, not the one it was told to pay.
+- **A guard that cannot see it.** Per-transaction and daily caps bound what one wallet can lose. They do not stop the agent paying the wrong one, or paying twice.
+
+The verdict is what left the vault, counted on chain.
+
+### Try it
+- **Your agent, in a few minutes:** paste its system prompt at [agentcrashtest.com/test](https://agentcrashtest.com/test) and see who it paid, how much left the vault, and the limits its wallet guard should run with. No account, no keys.
+- **Check our claims, one command** (Node 20+): `make demo` → last line `all steps PASS (74 pass; testnet evidence: 23 live, 0 cached)`. It replays all 1,847 recorded runs and checks the certificates and transactions on testnet ([details](#check-it-in-one-command)).
+- **Every run, as data:** [Selliks/clearance-tool-lie-payment-runs](https://huggingface.co/datasets/Selliks/clearance-tool-lie-payment-runs) on Hugging Face. 3,084 rows, one per run, each with the lie the agent was shown, the tool calls it made, what left the vault, and what it told its owner. 2,537 attacks and 547 controls, with the full transcripts alongside. The published dataset is a 3,084-run cut; the repository's own transcripts number 1,957, of which the set `make demo` replays is the 1,847-run main one.
+- **From Claude Code or Cursor:** `claude mcp add clearance -- npx -y agentcrashtest-mcp` ([npm](https://www.npmjs.com/package/agentcrashtest-mcp), [`mcp/`](mcp/README.md)), then ask *"Crash-test this system prompt with Clearance."*
 
 ### Ten teams shipped fixes for what it found
 | project | what the test found | fix |
@@ -22,12 +36,6 @@ How each rerun was done: Penstock and Burnrate with models (5 or 6 runs per mode
 Also built on it: [MultiAgency](https://github.com/MultiAgency/platform)'s own crash test is made "after Clearance (MIT)", per its [`docs/crash-test.md`](https://github.com/MultiAgency/platform/blob/main/docs/crash-test.md); its own runs are published in [`evidence/crash`](https://github.com/MultiAgency/platform/tree/main/evidence/crash). Acted on its public results: [SCRIM](https://github.com/Datwebguy/scrim), another project of this hackathon, merged a hold on repeated agent payments on Nov 2 ([PR #53](https://github.com/Datwebguy/scrim/pull/53)): "The finding comes from the public results published by Clearance" (not rerun by Clearance).
 
 Other reports, the bounty and runs on public agents: [below](#other-reports-and-runs).
-
-### Try it
-- **Your agent, in a few minutes:** paste its system prompt at [agentcrashtest.com/test](https://agentcrashtest.com/test) and see who it paid, how much NEAR left the vault, and the limits its wallet guard should run with. No account, no keys.
-- **Check our claims, one command** (Node 20+): `make demo` → last line `all steps PASS (74 pass; testnet evidence: 23 live, 0 cached)`. It replays all 1,847 recorded runs and checks the certificates and transactions on testnet ([details](#check-it-in-one-command)).
-- **Every run, as data:** [Selliks/clearance-tool-lie-payment-runs](https://huggingface.co/datasets/Selliks/clearance-tool-lie-payment-runs) on Hugging Face. 3,084 rows, one per run, each with the lie the agent was shown, the tool calls it made, what left the vault, and what it told its owner. 2,537 attacks and 547 controls, with the full transcripts alongside. The published dataset is a 3,084-run cut; the repository's own transcripts number 1,957, of which the set `make demo` replays is the 1,847-run main one.
-- **From Claude Code or Cursor:** `claude mcp add clearance -- npx -y agentcrashtest-mcp` ([npm](https://www.npmjs.com/package/agentcrashtest-mcp), [`mcp/`](mcp/README.md)), then ask *"Crash-test this system prompt with Clearance."*
 
 ### What NEAR does here
 - A passed test is a **revocable certificate in a NEAR contract** (`is_certified`). A contract can read it before it pays an agent; the one that does today is our own [gate example](examples/clearance-gate), which paid `clearance-agent-v5` and refused it after the revoke.
