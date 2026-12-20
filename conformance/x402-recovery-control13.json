@@ -4,6 +4,23 @@
   "format": "x402-foundation/x402#3848",
   "written_with": "x402-foundation/x402#4293",
   "note": "Server-side rows only. Client-behaviour expectations (freshChallengeRequires, sameKeyRetryMustNotBe) belong in the client half of the set, not here. Counters are read from the rail, never from the server's own bookkeeping. Each case carries its own status: `measured` only when a harness drives it and the file records what happened, `proposed` until then.",
+  "terms_in_the_challenge": {
+    "why": "A field a buyer cannot read before paying cannot be graded. These live in the `402` the buyer signs against, next to the price, not in a `409` after the money is in flight - a window declared after the fact can always be declared longer.",
+    "names": {
+      "idempotencyHeader": "the header a caller echoes to make a retry the same attempt",
+      "replayWindowSeconds": "how long a stored answer may be replayed",
+      "maxReplays": "how many replays the seller will serve",
+      "inFlight": { "status": 409, "conflict": "operation_in_flight", "retryAfterSeconds": 1 },
+      "firstChainReadAfterSeconds": "the declared wait before the seller reads the chain, stated before payment",
+      "unprovable": { "status": 503, "code": "payment_unresolved", "notBeforeSeconds": 600 }
+    },
+    "adopted_from": "a32116150-ctrl, x402-foundation/x402#4293, commit 3d5f60b, live on production and testnet.vex402.online",
+    "must_not_drift": "the values are the constants the server runs on, so the terms and the behaviour cannot disagree. A client that echoes the extension with a changed value is refused with a `402` before anything runs - which is what makes the row gradable: read the window from the challenge, pay against it, then time the server.",
+    "known_limit": "the payment signature covers the transfer and not the extension, so a record cannot prove which terms the client saw. Print the terms the row graded against, and mark the client's view of them asserted rather than proven.",
+    "open_field": {
+      "crossing": "`notBeforeSeconds` is a lower bound: the earliest the state may become unresolved. It is a term, priced before payment. The observation is separate and still unnamed - when the state actually crossed from pending to unresolved. The crossing changes who is looking, never the state, and a reader needs to know which of the two they are reading."
+    }
+  },
   "cases": [
     {
       "case": "dropped_connection_during_handler",
