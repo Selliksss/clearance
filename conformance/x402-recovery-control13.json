@@ -45,7 +45,13 @@
     "adopted_from": "a32116150-ctrl, x402-foundation/x402#4293, commits 23238f4 and aad5c14, live on production and testnet.vex402.online",
     "invariant": "`unresolvedAt` never precedes the declared bound, restarts included. A server that reports a crossing before its own declared bound has either mis-stated the bound or mis-read the chain, and those are different failures.",
     "not_terminal": "`503 payment_unresolved` blocks the key and carries no `Retry-After`, but it is no longer final: a later retry of the same payment asks the chain again and the record follows the answer. So `unresolved` is not a terminal state, and a reader needs to tell \"read and unresolved\" from \"not read since X\". `stagedAt` and `unresolvedAt` bracket the first crossing; `lastCheckedAt` and `lastCheckResult` carry the most recent look.",
-    "retry_semantics": "a retry is answered from the record and starts a new check in the background, at most one every 30 s. The result of that check lands on the NEXT retry, not on the one that started it - which is why the case that grades it needs four calls, not three."
+    "retry_semantics": "a retry is answered from the record and starts a new check in the background, at most one every 30 s. The result of that check lands on the NEXT retry, not on the one that started it - which is why the case that grades it needs four calls, not three.",
+    "required_but_unnamed": {
+      "why": "Both were named by a third party as requirements rather than as spellings, and the set carries the requirement while leaving the name to whoever builds it. Naming a field before a run measures it is the mistake this set exists to avoid.",
+      "lookupCoveredThrough": "the time the read covered THROUGH, beside the time it happened. Without it `not_settled` overclaims: a read that came back empty because the indexer was behind is `unreadable` wearing a cleaner name. The invariant: `not_settled` implies coverage past the authorization's validity end. The rule: the timestamp of asking is not the coverage of the answer.",
+      "checkSequence": "which check an answer came from, plus a monotonic `lastCheckedAt`. A slow check landing after a newer one must not move the timestamp backwards or replace a newer answer with a stale one. The invariants: `lastCheckedAt` never decreases, and the answer a retry carries names the check it was answered from.",
+      "asked_by": "VoiceScapee, x402-foundation/x402#4293, 2026-12-20"
+    }
   },
   "cases": [
     {
