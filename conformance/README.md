@@ -150,16 +150,20 @@ then **that a coverage value is a chain time rather than a coerced number**, and
 it says** - so an absent row, an empty row and a present-but-unreadable row fail as three, not as
 one bucket.
 
-**And the list closes.** These are not a sample: they are **the ways a JSON object can fail to
-carry a required value** - the value wrong, `null`, the key absent, a zero, the parent absent, the
-parent empty. That is what makes "every spelling needs a subject" a finite instruction rather than
-an invitation to keep finding one more.
+**And the list closes.** These are not a sample, and they are not seven independent ways either.
+**Six slots, seven subjects:** a value **present and wrong** (a value short of the end, a zero), a
+value **present and of the wrong type**, a value **`null`**, the **key absent**, the **parent
+absent**, the **parent present and empty**. Those six are **the ways a JSON object can fail to
+carry a required value**, and that is what makes "every spelling needs a subject" a finite
+instruction rather than an invitation to keep finding one more. **The count of subjects is not the
+count of ways** - and a file that lets the two drift is a file whose closure argument has stopped
+working.
 
-**Wrong type is inside "the value wrong", and it is named because of what a reader does with it.**
-A lenient reader coerces a number where a chain time belongs and passes; a strict reader fails it;
-the buyer sees whichever the surface chose. **A row that coerces has graded its own tolerance, not
-the server** - and naming it in the file is what stops the next implementer writing the coercion
-and calling it robustness.
+**Wrong type sits inside the value being wrong, and it is named separately because of what a reader
+does with it.** A lenient reader coerces a number where a chain time belongs and passes; a strict
+reader fails it; the buyer sees whichever the surface chose. **A row that coerces has graded its
+own tolerance, not the server** - and naming it in the file is what stops the next implementer
+writing the coercion and calling it robustness.
 
 **The other half's list is not this one.** The ways a **surface** can fail to show a visible
 unknown are enumerable too - absent, blank, a spinner that quietly expires, a sentence without its
