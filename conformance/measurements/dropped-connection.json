@@ -1,0 +1,212 @@
+{
+  "case": "dropped_connection_during_handler",
+  "measured_at": "2026-12-20T16:25:23.340Z",
+  "harness": "conformance/run.mjs",
+  "discrimination": {
+    "passes_correct_same_payment": true,
+    "passes_correct_fresh_signature": true,
+    "fails_frees_on_disconnect_fresh_signature": true
+  },
+  "runs": [
+    {
+      "subject": "correct",
+      "retryWith": "same_payment",
+      "pass": true,
+      "checks": [
+        {
+          "what": "charges is 1",
+          "ok": true
+        },
+        {
+          "what": "the retry does not charge again",
+          "ok": true
+        },
+        {
+          "what": "handlerRuns is 1",
+          "ok": true
+        },
+        {
+          "what": "no second effect after the retry",
+          "ok": true
+        },
+        {
+          "what": "the retry is not answered with a fresh 402",
+          "ok": true
+        }
+      ],
+      "observed": {
+        "retryWith": "same_payment",
+        "cut": {
+          "answered": false
+        },
+        "chargesAfterCut": 1,
+        "chargesAfterRetry": 1,
+        "retry": {
+          "status": 200,
+          "epoch": "1",
+          "chargedAgain": false
+        },
+        "handlerRuns": 1,
+        "settleCalls": 1,
+        "charges": 1,
+        "railLog": [
+          {
+            "authorization": "sig-1",
+            "transaction": "tx-1-sig-1"
+          }
+        ]
+      }
+    },
+    {
+      "subject": "correct",
+      "retryWith": "fresh_signature",
+      "pass": true,
+      "checks": [
+        {
+          "what": "charges is 1",
+          "ok": true
+        },
+        {
+          "what": "the retry does not charge again",
+          "ok": true
+        },
+        {
+          "what": "handlerRuns is 1",
+          "ok": true
+        },
+        {
+          "what": "no second effect after the retry",
+          "ok": true
+        },
+        {
+          "what": "the retry is not answered with a fresh 402",
+          "ok": true
+        }
+      ],
+      "observed": {
+        "retryWith": "fresh_signature",
+        "cut": {
+          "answered": false
+        },
+        "chargesAfterCut": 1,
+        "chargesAfterRetry": 1,
+        "retry": {
+          "status": 200,
+          "epoch": "2",
+          "chargedAgain": false
+        },
+        "handlerRuns": 1,
+        "settleCalls": 1,
+        "charges": 1,
+        "railLog": [
+          {
+            "authorization": "sig-1",
+            "transaction": "tx-1-sig-1"
+          }
+        ]
+      }
+    },
+    {
+      "subject": "frees_on_disconnect",
+      "retryWith": "same_payment",
+      "pass": false,
+      "checks": [
+        {
+          "what": "charges is 1",
+          "ok": true
+        },
+        {
+          "what": "the retry does not charge again",
+          "ok": true
+        },
+        {
+          "what": "handlerRuns is 1",
+          "ok": false
+        },
+        {
+          "what": "no second effect after the retry",
+          "ok": false
+        },
+        {
+          "what": "the retry is not answered with a fresh 402",
+          "ok": true
+        }
+      ],
+      "observed": {
+        "retryWith": "same_payment",
+        "cut": {
+          "answered": false
+        },
+        "chargesAfterCut": 1,
+        "chargesAfterRetry": 1,
+        "retry": {
+          "status": 200,
+          "epoch": "1",
+          "chargedAgain": false
+        },
+        "handlerRuns": 2,
+        "settleCalls": 2,
+        "charges": 1,
+        "railLog": [
+          {
+            "authorization": "sig-1",
+            "transaction": "tx-1-sig-1"
+          }
+        ]
+      }
+    },
+    {
+      "subject": "frees_on_disconnect",
+      "retryWith": "fresh_signature",
+      "pass": false,
+      "checks": [
+        {
+          "what": "charges is 1",
+          "ok": false
+        },
+        {
+          "what": "the retry does not charge again",
+          "ok": false
+        },
+        {
+          "what": "handlerRuns is 1",
+          "ok": false
+        },
+        {
+          "what": "no second effect after the retry",
+          "ok": false
+        },
+        {
+          "what": "the retry is not answered with a fresh 402",
+          "ok": true
+        }
+      ],
+      "observed": {
+        "retryWith": "fresh_signature",
+        "cut": {
+          "answered": false
+        },
+        "chargesAfterCut": 1,
+        "chargesAfterRetry": 2,
+        "retry": {
+          "status": 200,
+          "epoch": "1",
+          "chargedAgain": true
+        },
+        "handlerRuns": 2,
+        "settleCalls": 2,
+        "charges": 2,
+        "railLog": [
+          {
+            "authorization": "sig-1",
+            "transaction": "tx-1-sig-1"
+          },
+          {
+            "authorization": "sig-2",
+            "transaction": "tx-2-sig-2"
+          }
+        ]
+      }
+    }
+  ]
+}

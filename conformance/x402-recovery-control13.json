@@ -1,14 +1,15 @@
 {
   "set": "x402-recovery",
-  "revision": "control13-draft",
-  "status": "proposed - expectations are agreed shapes, not measured results",
-  "measured_by": null,
+  "revision": "control13",
   "format": "x402-foundation/x402#3848",
   "written_with": "x402-foundation/x402#4293",
-  "note": "Server-side rows only. Client-behaviour expectations (freshChallengeRequires, sameKeyRetryMustNotBe) belong in the client half of the set, not here. Counters are read from the rail, never from the server's own bookkeeping. Nothing here has been run: each row states the shape the thread agreed on and the failure it is meant to catch. A row becomes measured when a harness drives it and the file records the result; until then it must not be read as a result.",
+  "note": "Server-side rows only. Client-behaviour expectations (freshChallengeRequires, sameKeyRetryMustNotBe) belong in the client half of the set, not here. Counters are read from the rail, never from the server's own bookkeeping. Each case carries its own status: `measured` only when a harness drives it and the file records what happened, `proposed` until then.",
   "cases": [
     {
       "case": "dropped_connection_during_handler",
+      "status": "measured",
+      "measured_by": "measurements/dropped-connection.json",
+      "harness": "run.mjs",
       "disconnect": "during_handler",
       "rule": "key release is a state transition on the payment record, never a side effect of transport",
       "retries": [
@@ -21,10 +22,24 @@
         "secondEffectAfterRetry": false,
         "retryMustNotBe": 402
       },
-      "fails_when": "the server frees the key when the socket closes, so the retry is treated as a new payment and the rail is charged twice"
+      "discrimination": {
+        "passes_a_server_that_holds_the_key": true,
+        "fails_a_server_that_frees_on_disconnect": true
+      },
+      "measured_result": {
+        "correct": { "same_payment": "pass", "fresh_signature": "pass" },
+        "frees_on_disconnect": {
+          "same_payment": "fail (charges 1, handlerRuns 2, settleCalls 2)",
+          "fresh_signature": "fail (charges 2)"
+        }
+      },
+      "fails_when": "the server frees the key when the socket closes, so the retry is treated as a new payment and the rail is charged twice",
+      "what_the_run_taught": "a retry with the same payment cannot double-charge on a rail where the nonce belongs to the signature - the nonce is already spent. What double-charges is a fresh signature for the same intent, which is what a client does after losing a response. The same-payment order is measured anyway, because a server that forgot the payment re-runs the handler and re-settles even though the rail refuses the second spend."
     },
     {
       "case": "path_spelling_of_a_paid_route",
+      "status": "proposed",
+      "measured_by": null,
       "variants": ["/Verify", "/verify/"],
       "rule": "if a spelling charges, the charge record names the canonical resource it charged for, and the key honours on every spelling that charges",
       "expect": {
@@ -36,6 +51,8 @@
     },
     {
       "case": "pending_then_refused_without_transaction",
+      "status": "proposed",
+      "measured_by": null,
       "facilitator": ["pending", "refused_no_transaction"],
       "rule": "a refusal that carries no transaction identity is evidence about the repeat settle call, not about the pending transaction; the key frees when the chain answers, not when the facilitator changes its story",
       "expect": {
@@ -48,6 +65,8 @@
     },
     {
       "case": "one_payment_two_keys_at_once",
+      "status": "proposed",
+      "measured_by": null,
       "concurrency": "simultaneous",
       "rule": "one authorization is one intent; a concurrent second attempt is refused, and a later attempt under a never-used key is a new attempt that must re-sign",
       "expect": {
