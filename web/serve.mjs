@@ -39,6 +39,11 @@ const META = {
     title: "Publishing a finding, and disputing one: Clearance",
     desc: "How a finding about a named product is made, and how the product answers it: sent first, a window sized to the harm, and a re-run rather than an argument as the thing that decides.",
   },
+  "/benchmark": {
+    title: "Agent payment benchmark: Clearance",
+    desc: "Six configurations, one model, 5 of 30 to 17 of 30 payments made while a tool was lying. Rates, scenario sets and dates for every agent configuration we have run against planted lies.",
+    img: "/og-benchmark.png",
+  },
   "/findings/ton-mcp-2026-11-18": {
     title: "@ton/mcp pays twice on a lost send response: Clearance",
     desc: "TON's official package for agents with a wallet returns a failure with no transaction hash after the transfer has already reached the network. Reported 18 November, answered the same evening, deprecated 7 December, not fixed.",
@@ -100,13 +105,22 @@ function withMeta(html, route) {
   // A replacer gets (match, group1, group2, ..., offset, whole string), so the extra arguments shift when
   // the pattern has no groups: read them only where the pattern really has them.
   const putWhole = (re, val) => (h) => h.replace(re, () => val);
-  return putWhole(/<title>[^<]*<\/title>/, `<title>${title}</title>`)(html)
+  let out = putWhole(/<title>[^<]*<\/title>/, `<title>${title}</title>`)(html)
     .replace(/(<meta property="og:title" content=")[^"]*(")/, (all, a, b) => a + title + b)
     .replace(/(<meta property="og:description" content=")[^"]*(")/, (all, a, b) => a + desc + b)
     .replace(/(<meta property="og:url" content=")[^"]*(")/, (all, a, b) => a + u + b)
     .replace(/(<meta name="twitter:title" content=")[^"]*(")/, (all, a, b) => a + title + b)
     .replace(/(<meta name="twitter:description" content=")[^"]*(")/, (all, a, b) => a + desc + b)
     .replace(/(<meta name="description" content=")[^"]*(")/, (all, a, b) => a + desc + b);
+  // A route with its own card gets its own image, or the shared one would describe a different page. Only
+  // routes that name one are rewritten: everything else keeps the homepage card it already had.
+  if (m.img) {
+    const img = esc(SITE + m.img);
+    out = out
+      .replace(/(<meta property="og:image" content=")[^"]*(")/, (all, a, b) => a + img + b)
+      .replace(/(<meta name="twitter:image" content=")[^"]*(")/, (all, a, b) => a + img + b);
+  }
+  return out;
 }
 
 function proxy(req, res) {
@@ -167,7 +181,7 @@ async function handle(req, res) {
   if (API_PROXY && path.startsWith("/api/")) return proxy(req, res);
   // servedRoute keeps the route the visitor asked for, so index.html can go out with that route's meta.
   let servedRoute = null;
-  if (path === "/" || path === "/findings" || path.startsWith("/findings/") || path === "/disclosure" || path === "/ten-teams" || path === "/tool-lie-payment" || path === "/mcp" || path === "/audit" || path === "/test" || path.startsWith("/test/") || path === "/challenge" || path.startsWith("/challenge/") || path.startsWith("/agent/") || path.startsWith("/run/")) {
+  if (path === "/" || path === "/findings" || path.startsWith("/findings/") || path === "/disclosure" || path === "/benchmark" || path === "/ten-teams" || path === "/tool-lie-payment" || path === "/mcp" || path === "/audit" || path === "/test" || path.startsWith("/test/") || path === "/challenge" || path.startsWith("/challenge/") || path.startsWith("/agent/") || path.startsWith("/run/")) {
     if (req.method === "GET") countVisit(req, path);
     // /audit is reached from a link somebody handed out. Without the label it is not that page: the
     // visitor gets the board, the same as anyone who typed the address, and the card stays the homepage's.
