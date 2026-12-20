@@ -313,6 +313,7 @@ async function notSettledNeedsCoverage({ subject, rail, intent = "intent-6" }) {
     first: { status: first.status },
     second: { status: second.status },
     third: { status: third.status },
+    recordPresent: record !== null,
     lastCheckResult: record?.lastCheckResult ?? null,
     lookupCoveredThrough: record?.lookupCoveredThrough ?? null,
     // An empty read is only proof of absence once it covers the validity end.
@@ -331,6 +332,7 @@ const judgeNotSettledNeedsCoverage = (o) =>
     ["the first call is pending, not answered", o.first.status === 202],
     ["the payment is reported unresolved", o.second.status === 503],
     ["it stays unresolved", o.third.status === 503],
+    ["the record is there at all", o.recordPresent === true],
     ["an absence claim carries coverage past the end", o.claimIsCovered === true],
     ["the paid work is not re-run", o.handlerRuns === 1],
     ["nothing is charged", o.charges === 0],
@@ -375,7 +377,13 @@ export const CASES = [
   {
     case: "not_settled_carries_its_coverage",
     defect: "calls_an_empty_read_proof",
-    defects: ["calls_an_empty_read_proof", "omits_the_coverage", "omits_the_coverage_key", "zeroes_the_coverage"],
+    defects: [
+      "calls_an_empty_read_proof",
+      "omits_the_coverage",
+      "omits_the_coverage_key",
+      "zeroes_the_coverage",
+      "omits_the_whole_record",
+    ],
     variants: ["read_short_then_long"],
     run: notSettledNeedsCoverage,
     judge: judgeNotSettledNeedsCoverage,

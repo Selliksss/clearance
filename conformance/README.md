@@ -143,9 +143,10 @@ read has covered the validity end; short of that it is a read that has not finis
 looking.
 
 **Measured.** Behaving: **pass** - absence is claimed only with coverage past the end.
-**Four defects, all fail:** coverage **short of the end**, **`null`**, **the key absent**, and a
-**zero** in it. **A row that catches only the literal `null` leaves omission and zero as the quiet
-way around it**, and a server that omits the field is not better than one that prints it.
+**Five defects, all fail:** coverage **short of the end**, **`null`**, **the key absent**, a
+**zero** in it, and **no record at all**. **A row that catches only the literal `null` leaves the
+rest as the quiet way around it**, and a server that omits the field is not better than one that
+prints it.
 
 **What the run taught.** The two sides of the thread **agree on the facts and differ on
 the name.** One would call an empty short read `unreadable`; the server calls it
@@ -154,13 +155,15 @@ would be untrue. So the row grades the **facts**, not the spelling: whatever the
 is called, an absence claim must carry coverage. **The reader's question is whether
 waiting helps, and coverage is what answers it.**
 
-**And two of the defects were added after the first was measured.** The row already
-asserted that a `not_settled` carries coverage past the end - but the only defect produced
-`null`, so the rest of the assertion had never failed anything. **An assertion no defect
-exercises is a description, not a test**, and the fix is another broken subject rather than
-a stronger sentence. The same lesson arrived twice in one evening, the second time from
-someone reading the row: **catching one spelling of a missing value makes the other
-spellings the way around the row.**
+**And four of the defects were added after the first was measured.** The row already asserted
+that a `not_settled` carries coverage past the end - but the first defect produced only `null`, so
+the rest of the assertion had never failed anything. **An assertion no defect exercises is a
+description, not a test.** Then the rule arrived again, generalised, from someone reading the row:
+**every spelling a server can hide behind needs a subject that actually hides there - a row that
+fails only the spelling its author imagined is a description of the author.** Silence is the
+spelling a reader is most likely to misread as "nothing happened", so the last defect answers a
+`503` with no record at all, and the row asserts **the record is there** before it asserts anything
+about the record's contents.
 
 ---
 

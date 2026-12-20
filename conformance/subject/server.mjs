@@ -43,6 +43,11 @@
 //     catches only the literal `null` leaves both as the quiet way around it,
 //     and a server that omits the field is not better than one that prints it.
 //
+//   defects: ["omits_the_whole_record"]
+//     the 503 carries no record at all. Silence is the failure a reader is most
+//     likely to misread as "nothing happened", and every spelling a server can
+//     hide behind needs a subject that actually hides there.
+//
 // Each defect is one small branch, on purpose. What is being graded is not the
 // server's feature set but one question per case.
 
@@ -138,6 +143,10 @@ export function createSubjectServer({ defects = [], rail, declaredWindowSeconds 
     // An omitted key is a fourth spelling of "no usable coverage", and a row
     // that catches only the literal `null` leaves omission as the way around it.
     if (!has("omits_the_coverage_key")) unresolved.lookupCoveredThrough = record.lookupCoveredThrough;
+    // The whole record can be missing too, and that is the worst spelling of the
+    // same failure: a UI showing no status reads as "nothing happened", and a
+    // buyer who reads silence as proof pays again.
+    if (has("omits_the_whole_record")) return { status: 503, body: { code: "payment_unresolved" } };
     return { status: 503, body: { code: "payment_unresolved", unresolved } };
   };
 
