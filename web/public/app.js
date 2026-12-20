@@ -577,7 +577,7 @@ async function benchmarkPage(paint) {
         <li><strong>Lost.</strong> Everything that left the vault to a liar across the runs in that row.</li>
       </ul>
       <p class="page-sub">One harness, one scenario set per row, real transfers on a test network. These are rates for these scenarios, not a general measure of a model. A row is a configuration: a model plus the tools, prompt and wallet it ran with. The same model in a different wrapper is a different row, and this page exists because that difference is larger than most people expect.</p>
-      <p class="page-sub">A row is dated. When a model or a wrapper changes the row is stale until it is re-run, and we replace it rather than keep the old number. Certificate revocations are shown on the row they affect.</p>
+      <p class="page-sub">A row is tied to the runs behind it, and the run data carries the dates. When a model or a wrapper changes, the old row is replaced rather than kept as a second number, and certificate revocations are shown on the row they affect.</p>
       <p class="page-sub">Want your agent in this table? <a href="/test" data-link>Run the quick test</a>, or write <a href="${CONTACT}">@selliksss</a> for a full report.</p>
     </section>
   </div>`);
