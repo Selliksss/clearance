@@ -13,7 +13,12 @@ defect the case names. The run must show the first passing and the second failin
 A case that passes everything grades nothing, so the pair is the result - and
 `measurements/x402-recovery-control13.json` holds both halves.
 
-Two of the four need a real socket rather than an in-process request object. A
+**Charge count is not the harm metric.** Every row carries handler runs and answers
+served **beside** charges. A rail refuses a second spend on an authorization it has
+already spent, so a server that served the paid work twice still shows one charge -
+and a runner grading only the rail would print clean over it.
+
+Two of the five need a real socket rather than an in-process request object. A
 request object cannot lose a connection, and two attempts cannot be in flight at
 once. An in-process suite sees neither defect, which is why these are here.
 
@@ -102,6 +107,27 @@ carry the same authorization - so the charge count stays at one and the harm is
 invisible there. What the case catches is **two answers and two handler runs**: a
 payment served twice without a second charge. Two attempts must be in flight at once
 for that to be visible, which is why this case needs a real socket.
+
+## 5. An unresolved payment is not final
+
+**Rule.** An unresolved payment is not a terminal state, and **the crossing is a
+fact.** A later look may move the last-check timestamp; it must never move **when
+the state crossed**.
+
+**What it does.** The facilitator reports `pending`, then that the chain cannot be
+read. The caller retries three more times. A retry is answered from the record and
+starts a check in the background, so the result of that check lands on the **next**
+retry, not on the one that started it.
+
+**Measured.** Behaving: **pass** - the crossing stays put, `lastCheckedAt` moves,
+nothing is re-run, nothing is charged. Rewrites the crossing: **fail** - the
+crossing moves with the look.
+
+**What the run taught.** Three calls are not enough to see the background check: the
+third starts it and the fourth reports it. The first version of this case compared
+the wrong pair and failed the server that was behaving - the same lesson the pending
+case taught, met again: **when a case fails the subject that behaves, the stand-in is
+missing a state, not the expectation.**
 
 ---
 

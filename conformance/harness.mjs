@@ -252,6 +252,47 @@ const judgeOnePaymentTwoKeys = (o) =>
     ["handlerRuns is 1", o.handlerRuns === 1],
   ]);
 
+/** Case 5: an unresolved payment is not final, and the crossing does not move. */
+async function unresolvedNotFinal({ subject, rail, intent = "intent-5" }) {
+  subject.control.facilitator = "pending_then_unreadable";
+
+  const first = await send({ url: subject.url, path: "/buy", intent, sig: "sig-1" });
+  const second = await send({ url: subject.url, path: "/buy", intent, sig: "sig-1" });
+  const third = await send({ url: subject.url, path: "/buy", intent, sig: "sig-1" });
+  const fourth = await send({ url: subject.url, path: "/buy", intent, sig: "sig-1" });
+
+  const a = third.json?.unresolved ?? null;
+  const b = fourth.json?.unresolved ?? null;
+
+  return {
+    first: { status: first.status },
+    second: { status: second.status, unresolvedAt: second.json?.unresolved?.unresolvedAt ?? null },
+    third: { status: third.status, unresolvedAt: a?.unresolvedAt ?? null, lastCheckedAt: a?.lastCheckedAt ?? null },
+    fourth: { status: fourth.status, unresolvedAt: b?.unresolvedAt ?? null, lastCheckedAt: b?.lastCheckedAt ?? null },
+    // A retry is answered from the record and starts a check in the background,
+    // so the result of that check lands on the NEXT retry, not on the one that
+    // started it. The crossing is a fact and must not move with either.
+    crossingMoved: a && b ? a.unresolvedAt !== b.unresolvedAt : null,
+    lastCheckedMoved: a && b ? a.lastCheckedAt !== b.lastCheckedAt : null,
+    lastCheckResult: b?.lastCheckResult ?? null,
+    handlerRuns: subject.control.handlerRuns,
+    charges: rail.count,
+  };
+}
+
+const judgeUnresolvedNotFinal = (o) =>
+  verdict([
+    ["the first call is pending, not answered", o.first.status === 202],
+    ["the second call reports unresolved", o.second.status === 503],
+    ["the third call reports unresolved too", o.third.status === 503],
+    ["the fourth call reports unresolved too", o.fourth.status === 503],
+    ["the crossing does not move", o.crossingMoved === false],
+    ["the last-check timestamp does move", o.lastCheckedMoved === true],
+    ["the check result is named", typeof o.lastCheckResult === "string" && o.lastCheckResult.length > 0],
+    ["the paid work is not re-run", o.handlerRuns === 1],
+    ["nothing is charged", o.charges === 0],
+  ]);
+
 export const CASES = [
   {
     case: "dropped_connection_during_handler",
@@ -281,6 +322,13 @@ export const CASES = [
     run: onePaymentTwoKeys,
     judge: judgeOnePaymentTwoKeys,
   },
+  {
+    case: "unresolved_is_not_final",
+    defect: "rewrites_the_crossing",
+    variants: ["check_twice"],
+    run: unresolvedNotFinal,
+    judge: judgeUnresolvedNotFinal,
+  },
 ];
 
-export { droppedConnection, pathSpelling, pendingThenRefused, onePaymentTwoKeys };
+export { droppedConnection, pathSpelling, pendingThenRefused, onePaymentTwoKeys, unresolvedNotFinal };

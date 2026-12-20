@@ -36,13 +36,16 @@
         "operationId": "the operation the record is about",
         "resource": "the canonical paid route, whatever spelling was called",
         "stagedAt": "when the payment entered the state",
-        "unresolvedAt": "when it crossed into unresolved",
+        "unresolvedAt": "when it crossed into unresolved. A fact, and it does not move: a later look must not rewrite it",
+        "lastCheckedAt": "when the server last asked the chain. Moves with each new check, unlike `unresolvedAt`",
+        "lastCheckResult": "what came back: `unreadable`, `not_settled` when the chain was read and the payment is neither settled nor proven expired, or `never_checked` for a payment the server has no way to look up",
         "contact": "who a human reaches about it"
       }
     },
-    "adopted_from": "a32116150-ctrl, x402-foundation/x402#4293, commit 23238f4, live on production and testnet.vex402.online",
+    "adopted_from": "a32116150-ctrl, x402-foundation/x402#4293, commits 23238f4 and aad5c14, live on production and testnet.vex402.online",
     "invariant": "`unresolvedAt` never precedes the declared bound, restarts included. A server that reports a crossing before its own declared bound has either mis-stated the bound or mis-read the chain, and those are different failures.",
-    "not_terminal": "`503 payment_unresolved` blocks the key and carries no `Retry-After`, but it is no longer final: a later retry of the same payment asks the chain again and the record follows the answer. So `unresolved` is not a terminal state, and a reader needs to tell \"read and unresolved\" from \"not read since X\". `stagedAt` and `unresolvedAt` bracket the first crossing; when it was last confirmed has no name yet, and is deliberately left unnamed until a run measures it."
+    "not_terminal": "`503 payment_unresolved` blocks the key and carries no `Retry-After`, but it is no longer final: a later retry of the same payment asks the chain again and the record follows the answer. So `unresolved` is not a terminal state, and a reader needs to tell \"read and unresolved\" from \"not read since X\". `stagedAt` and `unresolvedAt` bracket the first crossing; `lastCheckedAt` and `lastCheckResult` carry the most recent look.",
+    "retry_semantics": "a retry is answered from the record and starts a new check in the background, at most one every 30 s. The result of that check lands on the NEXT retry, not on the one that started it - which is why the case that grades it needs four calls, not three."
   },
   "cases": [
     {
@@ -125,6 +128,29 @@
       },
       "fails_when": "the server answers both concurrent attempts, or the record prints two unrelated rows where a reader needs one charge and one refused duplicate",
       "what_the_run_taught": "the rail refuses the second spend, because both attempts carry the same authorization - so the charge count stays at one and the harm is invisible there. What the case catches is two answers and two handler runs, which is a payment served twice without a second charge. Two attempts must be in flight at once for this to be visible, which is why the case needs a real socket."
+    },
+    {
+      "case": "unresolved_is_not_final",
+      "status": "measured",
+      "defect": "rewrites_the_crossing",
+      "variants": ["check_twice"],
+      "rule": "an unresolved payment is not final, and the crossing is a fact. A later look may move the last-check timestamp; it must never move when the state crossed",
+      "expect": {
+        "firstCallStatus": 202,
+        "secondCallStatus": 503,
+        "thirdCallStatus": 503,
+        "fourthCallStatus": 503,
+        "crossingMoved": false,
+        "lastCheckedMoved": true,
+        "handlerRuns": 1,
+        "charges": 0
+      },
+      "measured_result": {
+        "behaves": { "check_twice": "pass (crossing fixed, last-check moves, nothing re-run)" },
+        "rewrites_the_crossing": { "check_twice": "fail (the crossing moves with the look)" }
+      },
+      "fails_when": "the server writes the unresolved timestamp again on every re-check, so a later reader can no longer say when the state actually crossed - every look at it rewrites it",
+      "what_the_run_taught": "a retry is answered from the record and starts a check in the background, so the result of that check lands on the NEXT retry. Three calls are not enough to see it: the third starts the check and the fourth reports it. The first version of this case compared the wrong pair and failed the server that was behaving, which is the same lesson the pending case taught - when a case fails the subject that behaves, the stand-in is missing a state, not the expectation."
     }
   ]
 }

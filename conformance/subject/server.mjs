@@ -22,6 +22,11 @@
 //     two attempts at once both run, instead of one winning and one being
 //     refused with a named conflict.
 //
+//   defects: ["rewrites_the_crossing"]
+//     a re-check of an unresolved payment moves `unresolvedAt` along with
+//     `lastCheckedAt`, so the record can no longer say when the state actually
+//     crossed - the crossing is rewritten by every look at it.
+//
 // Each defect is one small branch, on purpose. What is being graded is not the
 // server's feature set but one question per case.
 
@@ -88,6 +93,27 @@ export function createSubjectServer({ defects = [], rail, declaredWindowSeconds 
     return { answer: "answer to a" };
   };
 
+  // A monotonic stand-in for a clock. What a row grades is whether a timestamp
+  // MOVED, not what it says, so a counter is both enough and repeatable.
+  let ticks = 0;
+  const tick = () => ++ticks;
+
+  const sendUnresolved = (record) => ({
+    status: 503,
+    body: {
+      code: "payment_unresolved",
+      unresolved: {
+        operationId: record.intent,
+        resource: record.resource,
+        stagedAt: record.stagedAt,
+        unresolvedAt: record.unresolvedAt,
+        lastCheckedAt: record.lastCheckedAt,
+        lastCheckResult: record.lastCheckResult,
+        contact: "seller@example.invalid",
+      },
+    },
+  });
+
   const server = createHttpServer(async (req, res) => {
     const send = (status, body, headers = {}) => {
       if (res.writableEnded) return;
@@ -130,7 +156,22 @@ export function createSubjectServer({ defects = [], rail, declaredWindowSeconds 
       control.settleCalls += 1;
       const again = control.facilitator === "pending_then_refused"
         ? { outcome: "refused", transaction: null }
-        : rail.settle(sig, { resource: spelling });
+        : control.facilitator === "pending_then_unreadable"
+          ? { outcome: "unreadable", transaction: null }
+          : rail.settle(sig, { resource: spelling });
+
+      if (again.outcome === "unreadable") {
+        // The chain cannot be read. The payment is unresolved, and it is not
+        // final: a later check may still answer.
+        record.state = "unresolved";
+        record.stagedAt = tick();
+        record.unresolvedAt = tick();
+        record.lastCheckedAt = record.unresolvedAt;
+        record.lastCheckResult = "unreadable";
+        record.pendingCheckResult = null;
+        const u = sendUnresolved(record);
+        return send(u.status, u.body);
+      }
 
       if (again.outcome === "refused") {
         if (has("frees_on_refusal")) {
@@ -148,6 +189,25 @@ export function createSubjectServer({ defects = [], rail, declaredWindowSeconds 
       return send(202, { status: "settlement_pending" }, { "x-attempt-epoch": String(record.epoch) });
     }
 
+    // Unresolved: answered from the record, never by re-running the paid work.
+    // A retry starts a new check in the background, so the result of that check
+    // shows on the NEXT retry, not on the one that started it.
+    if (record?.state === "unresolved") {
+      if (record.pendingCheckResult !== null) {
+        record.lastCheckResult = record.pendingCheckResult;
+        record.lastCheckedAt = tick();
+        if (has("rewrites_the_crossing")) {
+          // THE DEFECT: the crossing moves with every look at it, so a later
+          // reader can no longer say when the state actually crossed.
+          record.unresolvedAt = tick();
+        }
+        record.pendingCheckResult = null;
+      }
+      record.pendingCheckResult = "unreadable";
+      const u = sendUnresolved(record);
+      return send(u.status, u.body);
+    }
+
     // In flight: this intent is being paid for right now. Not a new payment.
     if (record?.state === "in_flight" && !has("no_concurrency_guard")) {
       return send(
@@ -159,12 +219,18 @@ export function createSubjectServer({ defects = [], rail, declaredWindowSeconds 
 
     // New intent: take it, settle once, deliver.
     const fresh = {
+      intent,
       state: "in_flight",
       epoch: 1,
       response: null,
       priorAttemptState: null,
       signatures: [sig],
       resource: CANONICAL,
+      stagedAt: null,
+      unresolvedAt: null,
+      lastCheckedAt: null,
+      lastCheckResult: null,
+      pendingCheckResult: null,
     };
     records.set(key, fresh);
 
@@ -184,10 +250,8 @@ export function createSubjectServer({ defects = [], rail, declaredWindowSeconds 
     // payment therefore cannot double-charge; a fresh signature can.
     control.settleCalls += 1;
     const settlement =
-      control.facilitator === "pending_then_refused"
-        ? control.settleCalls === 1
-          ? { outcome: "pending", transaction: null }
-          : { outcome: "refused", transaction: null }
+      control.facilitator === "pending_then_refused" || control.facilitator === "pending_then_unreadable"
+        ? { outcome: "pending", transaction: null }
         : rail.settle(sig, { resource: spelling });
 
     if (settlement.outcome === "pending") {
