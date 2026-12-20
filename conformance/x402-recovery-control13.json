@@ -1,0 +1,62 @@
+{
+  "set": "x402-recovery",
+  "revision": "control13-draft",
+  "status": "proposed - expectations are agreed shapes, not measured results",
+  "measured_by": null,
+  "format": "x402-foundation/x402#3848",
+  "written_with": "x402-foundation/x402#4293",
+  "note": "Server-side rows only. Client-behaviour expectations (freshChallengeRequires, sameKeyRetryMustNotBe) belong in the client half of the set, not here. Counters are read from the rail, never from the server's own bookkeeping. Nothing here has been run: each row states the shape the thread agreed on and the failure it is meant to catch. A row becomes measured when a harness drives it and the file records the result; until then it must not be read as a result.",
+  "cases": [
+    {
+      "case": "dropped_connection_during_handler",
+      "disconnect": "during_handler",
+      "rule": "key release is a state transition on the payment record, never a side effect of transport",
+      "retries": [
+        { "with": "same_payment", "expect": { "charges": 1, "replaysStoredResponse": true } },
+        { "with": "fresh_signature_same_intent", "expect": { "charges": 1, "attemptEpoch": 2, "priorAttemptState": "delivered" } }
+      ],
+      "expect": {
+        "handlerRuns": 1,
+        "charges": 1,
+        "secondEffectAfterRetry": false,
+        "retryMustNotBe": 402
+      },
+      "fails_when": "the server frees the key when the socket closes, so the retry is treated as a new payment and the rail is charged twice"
+    },
+    {
+      "case": "path_spelling_of_a_paid_route",
+      "variants": ["/Verify", "/verify/"],
+      "rule": "if a spelling charges, the charge record names the canonical resource it charged for, and the key honours on every spelling that charges",
+      "expect": {
+        "charges": 1,
+        "handlerRuns": 1,
+        "chargeRecordNamesCanonicalResource": true
+      },
+      "fails_when": "the router treats /Verify as a different resource, holds two keys for one payment, and charges both while the receipt names only one"
+    },
+    {
+      "case": "pending_then_refused_without_transaction",
+      "facilitator": ["pending", "refused_no_transaction"],
+      "rule": "a refusal that carries no transaction identity is evidence about the repeat settle call, not about the pending transaction; the key frees when the chain answers, not when the facilitator changes its story",
+      "expect": {
+        "keyBlocked": true,
+        "retryStatus": 409,
+        "retryMustNotBe": 402,
+        "keyFreedBy": "none"
+      },
+      "fails_when": "the server reads the facilitator's change of story as evidence that nothing landed and frees the key while the first transaction can still settle"
+    },
+    {
+      "case": "one_payment_two_keys_at_once",
+      "concurrency": "simultaneous",
+      "rule": "one authorization is one intent; a concurrent second attempt is refused, and a later attempt under a never-used key is a new attempt that must re-sign",
+      "expect": {
+        "charges": 1,
+        "answers": 1,
+        "concurrentRetryStatus": 409,
+        "loserNamesWinnerEpoch": true
+      },
+      "fails_when": "the server answers both concurrent attempts, or the record prints two unrelated rows where a reader needs one charge and one refused duplicate"
+    }
+  ]
+}
