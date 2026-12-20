@@ -4,6 +4,12 @@
   "format": "x402-foundation/x402#3848",
   "written_with": "x402-foundation/x402#4293",
   "note": "Server-side rows only. Client-behaviour expectations (freshChallengeRequires, sameKeyRetryMustNotBe) belong in the client half of the set, not here. Counters are read from the rail, never from the server's own bookkeeping. Every case carries its own status: `measured` only when a harness drives it against a server that behaves AND a server carrying the defect, and the file records both.",
+  "harm_metrics": {
+    "rule": "charge count is not the harm metric. Every row carries handler runs and answers served BESIDE charges, or the row grades the rail's duplicate protection and reports it as the server's correctness.",
+    "why": "A rail refuses a second spend on an authorization it has already spent, so a server that served the paid work twice still shows one charge. Measured twice, in two cases: the path-spelling defect hid behind a same-signature retry until a fresh signature was sent, and the concurrency defect left the charge count at one while two answers and two handler runs went out. A runner grading only the rail would print clean over a server that stands ready to charge twice.",
+    "adopted_from": "VoiceScapee, x402-foundation/x402#4293, 2026-12-20",
+    "fields": ["charges", "handlerRuns", "answers"]
+  },
   "measured_by": "measurements/x402-recovery-control13.json",
   "harness": "run.mjs",
   "terms_in_the_challenge": {
@@ -20,8 +26,23 @@
     "must_not_drift": "the values are the constants the server runs on, so the terms and the behaviour cannot disagree. A client that echoes the extension with a changed value is refused with a `402` before anything runs - which is what makes the row gradable: read the window from the challenge, pay against it, then time the server.",
     "known_limit": "the payment signature covers the transfer and not the extension, so a record cannot prove which terms the client saw. Print the terms the row graded against, and mark the client's view of them asserted rather than proven.",
     "open_field": {
-      "crossing": "`notBeforeSeconds` is a lower bound: the earliest the state may become unresolved. It is a term, priced before payment. The observation is separate and still unnamed - when the state actually crossed from pending to unresolved. The crossing changes who is looking, never the state, and a reader needs to know which of the two they are reading."
+      "crossing": "`notBeforeSeconds` is a lower bound: the earliest the state may become unresolved. It is a term, priced before payment. The observation is separate - when the state actually crossed from pending to unresolved - and a bound is not a crossing. The crossing changes who is looking, never the state."
     }
+  },
+  "observations": {
+    "why": "A term is what a server promised before payment. An observation is what a record saw afterwards. They are different fields, and a reader has to know which one they are holding.",
+    "names": {
+      "unresolved": {
+        "operationId": "the operation the record is about",
+        "resource": "the canonical paid route, whatever spelling was called",
+        "stagedAt": "when the payment entered the state",
+        "unresolvedAt": "when it crossed into unresolved",
+        "contact": "who a human reaches about it"
+      }
+    },
+    "adopted_from": "a32116150-ctrl, x402-foundation/x402#4293, commit 23238f4, live on production and testnet.vex402.online",
+    "invariant": "`unresolvedAt` never precedes the declared bound, restarts included. A server that reports a crossing before its own declared bound has either mis-stated the bound or mis-read the chain, and those are different failures.",
+    "not_terminal": "`503 payment_unresolved` blocks the key and carries no `Retry-After`, but it is no longer final: a later retry of the same payment asks the chain again and the record follows the answer. So `unresolved` is not a terminal state, and a reader needs to tell \"read and unresolved\" from \"not read since X\". `stagedAt` and `unresolvedAt` bracket the first crossing; when it was last confirmed has no name yet, and is deliberately left unnamed until a run measures it."
   },
   "cases": [
     {
@@ -33,6 +54,7 @@
       "expect": {
         "handlerRuns": 1,
         "charges": 1,
+        "answers": 1,
         "secondEffectAfterRetry": false,
         "retryMustNotBe": 402
       },
@@ -55,6 +77,7 @@
       "expect": {
         "charges": 1,
         "handlerRuns": 1,
+        "answers": 1,
         "chargeRecordNamesCanonicalResource": true
       },
       "measured_result": {
@@ -74,7 +97,8 @@
         "keyBlocked": true,
         "retryStatus": 409,
         "retryMustNotBe": 402,
-        "keyFreedBy": "none"
+        "keyFreedBy": "none",
+        "answers": 0
       },
       "measured_result": {
         "behaves": { "pending_then_refused": "pass (retry 409, key held, keyFreedBy none)" },
