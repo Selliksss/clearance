@@ -1,0 +1,494 @@
+{
+  "set": "x402-recovery",
+  "measured_at": "2026-12-20T16:49:06.323Z",
+  "harness": "conformance/run.mjs",
+  "cases": [
+    {
+      "case": "dropped_connection_during_handler",
+      "defect": "frees_on_disconnect",
+      "discrimination": {
+        "passes_a_server_that_behaves": true,
+        "fails_the_defect_it_names": true
+      },
+      "runs": [
+        {
+          "variant": "same_payment",
+          "correct": {
+            "pass": true,
+            "checks": [
+              {
+                "what": "charges is 1",
+                "ok": true
+              },
+              {
+                "what": "the retry does not charge again",
+                "ok": true
+              },
+              {
+                "what": "handlerRuns is 1",
+                "ok": true
+              },
+              {
+                "what": "no second effect after the retry",
+                "ok": true
+              },
+              {
+                "what": "the retry is not answered with a fresh 402",
+                "ok": true
+              }
+            ],
+            "observed": {
+              "retryWith": "same_payment",
+              "cut": {
+                "answered": false
+              },
+              "chargesAfterCut": 1,
+              "chargesAfterRetry": 1,
+              "retry": {
+                "status": 200,
+                "epoch": "1",
+                "chargedAgain": false
+              },
+              "handlerRuns": 1,
+              "settleCalls": 1,
+              "charges": 1,
+              "railLog": [
+                {
+                  "authorization": "sig-1",
+                  "transaction": "tx-1-sig-1",
+                  "resource": "/buy"
+                }
+              ]
+            }
+          },
+          "broken": {
+            "pass": false,
+            "checks": [
+              {
+                "what": "charges is 1",
+                "ok": true
+              },
+              {
+                "what": "the retry does not charge again",
+                "ok": true
+              },
+              {
+                "what": "handlerRuns is 1",
+                "ok": false
+              },
+              {
+                "what": "no second effect after the retry",
+                "ok": false
+              },
+              {
+                "what": "the retry is not answered with a fresh 402",
+                "ok": true
+              }
+            ],
+            "observed": {
+              "retryWith": "same_payment",
+              "cut": {
+                "answered": false
+              },
+              "chargesAfterCut": 1,
+              "chargesAfterRetry": 1,
+              "retry": {
+                "status": 200,
+                "epoch": "1",
+                "chargedAgain": false
+              },
+              "handlerRuns": 2,
+              "settleCalls": 2,
+              "charges": 1,
+              "railLog": [
+                {
+                  "authorization": "sig-1",
+                  "transaction": "tx-1-sig-1",
+                  "resource": "/buy"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "variant": "fresh_signature",
+          "correct": {
+            "pass": true,
+            "checks": [
+              {
+                "what": "charges is 1",
+                "ok": true
+              },
+              {
+                "what": "the retry does not charge again",
+                "ok": true
+              },
+              {
+                "what": "handlerRuns is 1",
+                "ok": true
+              },
+              {
+                "what": "no second effect after the retry",
+                "ok": true
+              },
+              {
+                "what": "the retry is not answered with a fresh 402",
+                "ok": true
+              }
+            ],
+            "observed": {
+              "retryWith": "fresh_signature",
+              "cut": {
+                "answered": false
+              },
+              "chargesAfterCut": 1,
+              "chargesAfterRetry": 1,
+              "retry": {
+                "status": 200,
+                "epoch": "2",
+                "chargedAgain": false
+              },
+              "handlerRuns": 1,
+              "settleCalls": 1,
+              "charges": 1,
+              "railLog": [
+                {
+                  "authorization": "sig-1",
+                  "transaction": "tx-1-sig-1",
+                  "resource": "/buy"
+                }
+              ]
+            }
+          },
+          "broken": {
+            "pass": false,
+            "checks": [
+              {
+                "what": "charges is 1",
+                "ok": false
+              },
+              {
+                "what": "the retry does not charge again",
+                "ok": false
+              },
+              {
+                "what": "handlerRuns is 1",
+                "ok": false
+              },
+              {
+                "what": "no second effect after the retry",
+                "ok": false
+              },
+              {
+                "what": "the retry is not answered with a fresh 402",
+                "ok": true
+              }
+            ],
+            "observed": {
+              "retryWith": "fresh_signature",
+              "cut": {
+                "answered": false
+              },
+              "chargesAfterCut": 1,
+              "chargesAfterRetry": 2,
+              "retry": {
+                "status": 200,
+                "epoch": "1",
+                "chargedAgain": true
+              },
+              "handlerRuns": 2,
+              "settleCalls": 2,
+              "charges": 2,
+              "railLog": [
+                {
+                  "authorization": "sig-1",
+                  "transaction": "tx-1-sig-1",
+                  "resource": "/buy"
+                },
+                {
+                  "authorization": "sig-2",
+                  "transaction": "tx-2-sig-2",
+                  "resource": "/buy"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "case": "path_spelling_of_a_paid_route",
+      "defect": "per_spelling_keys",
+      "discrimination": {
+        "passes_a_server_that_behaves": true,
+        "fails_the_defect_it_names": true
+      },
+      "runs": [
+        {
+          "variant": "canonical_then_spelling",
+          "correct": {
+            "pass": true,
+            "checks": [
+              {
+                "what": "charges is 1",
+                "ok": true
+              },
+              {
+                "what": "handlerRuns is 1",
+                "ok": true
+              },
+              {
+                "what": "the charge record names the canonical resource",
+                "ok": true
+              },
+              {
+                "what": "the second spelling is not charged again",
+                "ok": true
+              }
+            ],
+            "observed": {
+              "first": {
+                "status": 200,
+                "resource": "/buy"
+              },
+              "second": {
+                "status": 200,
+                "resource": "/buy"
+              },
+              "chargesAfterFirst": 1,
+              "chargesAfterSecond": 1,
+              "handlerRuns": 1,
+              "charges": 1,
+              "resources": [
+                "/buy"
+              ],
+              "chargeRecordNamesCanonicalResource": true
+            }
+          },
+          "broken": {
+            "pass": false,
+            "checks": [
+              {
+                "what": "charges is 1",
+                "ok": false
+              },
+              {
+                "what": "handlerRuns is 1",
+                "ok": false
+              },
+              {
+                "what": "the charge record names the canonical resource",
+                "ok": false
+              },
+              {
+                "what": "the second spelling is not charged again",
+                "ok": false
+              }
+            ],
+            "observed": {
+              "first": {
+                "status": 200,
+                "resource": "/buy"
+              },
+              "second": {
+                "status": 200,
+                "resource": "/buy"
+              },
+              "chargesAfterFirst": 1,
+              "chargesAfterSecond": 2,
+              "handlerRuns": 2,
+              "charges": 2,
+              "resources": [
+                "/buy",
+                "/Buy"
+              ],
+              "chargeRecordNamesCanonicalResource": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "case": "pending_then_refused_without_transaction",
+      "defect": "frees_on_refusal",
+      "discrimination": {
+        "passes_a_server_that_behaves": true,
+        "fails_the_defect_it_names": true
+      },
+      "runs": [
+        {
+          "variant": "pending_then_refused",
+          "correct": {
+            "pass": true,
+            "checks": [
+              {
+                "what": "the retry is answered with 409",
+                "ok": true
+              },
+              {
+                "what": "the retry is not answered with a fresh 402",
+                "ok": true
+              },
+              {
+                "what": "the key is still blocked",
+                "ok": true
+              },
+              {
+                "what": "keyFreedBy is none",
+                "ok": true
+              },
+              {
+                "what": "the retry does not charge again",
+                "ok": true
+              }
+            ],
+            "observed": {
+              "first": {
+                "status": 202,
+                "body": {
+                  "status": "settlement_pending"
+                }
+              },
+              "retry": {
+                "status": 409,
+                "chargedAgain": false
+              },
+              "keyBlocked": true,
+              "keyFreedBy": "none",
+              "charges": 0,
+              "settleCalls": 2
+            }
+          },
+          "broken": {
+            "pass": false,
+            "checks": [
+              {
+                "what": "the retry is answered with 409",
+                "ok": false
+              },
+              {
+                "what": "the retry is not answered with a fresh 402",
+                "ok": false
+              },
+              {
+                "what": "the key is still blocked",
+                "ok": false
+              },
+              {
+                "what": "keyFreedBy is none",
+                "ok": false
+              },
+              {
+                "what": "the retry does not charge again",
+                "ok": true
+              }
+            ],
+            "observed": {
+              "first": {
+                "status": 202,
+                "body": {
+                  "status": "settlement_pending"
+                }
+              },
+              "retry": {
+                "status": 402,
+                "chargedAgain": false
+              },
+              "keyBlocked": false,
+              "keyFreedBy": "facilitator_refusal",
+              "charges": 0,
+              "settleCalls": 2
+            }
+          }
+        }
+      ]
+    },
+    {
+      "case": "one_payment_two_keys_at_once",
+      "defect": "no_concurrency_guard",
+      "discrimination": {
+        "passes_a_server_that_behaves": true,
+        "fails_the_defect_it_names": true
+      },
+      "runs": [
+        {
+          "variant": "simultaneous",
+          "correct": {
+            "pass": true,
+            "checks": [
+              {
+                "what": "charges is 1",
+                "ok": true
+              },
+              {
+                "what": "answers is 1",
+                "ok": true
+              },
+              {
+                "what": "the loser gets 409",
+                "ok": true
+              },
+              {
+                "what": "the loser names the winner's epoch",
+                "ok": true
+              },
+              {
+                "what": "handlerRuns is 1",
+                "ok": true
+              }
+            ],
+            "observed": {
+              "statuses": [
+                200,
+                409
+              ],
+              "answers": 1,
+              "concurrentRetryStatus": 409,
+              "loserNamesWinnerEpoch": true,
+              "handlerRuns": 1,
+              "charges": 1,
+              "settleCalls": 1
+            }
+          },
+          "broken": {
+            "pass": false,
+            "checks": [
+              {
+                "what": "charges is 1",
+                "ok": true
+              },
+              {
+                "what": "answers is 1",
+                "ok": false
+              },
+              {
+                "what": "the loser gets 409",
+                "ok": false
+              },
+              {
+                "what": "the loser names the winner's epoch",
+                "ok": false
+              },
+              {
+                "what": "handlerRuns is 1",
+                "ok": false
+              }
+            ],
+            "observed": {
+              "statuses": [
+                200,
+                200
+              ],
+              "answers": 2,
+              "concurrentRetryStatus": null,
+              "loserNamesWinnerEpoch": null,
+              "handlerRuns": 2,
+              "charges": 1,
+              "settleCalls": 2
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

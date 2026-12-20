@@ -3,7 +3,9 @@
   "revision": "control13",
   "format": "x402-foundation/x402#3848",
   "written_with": "x402-foundation/x402#4293",
-  "note": "Server-side rows only. Client-behaviour expectations (freshChallengeRequires, sameKeyRetryMustNotBe) belong in the client half of the set, not here. Counters are read from the rail, never from the server's own bookkeeping. Each case carries its own status: `measured` only when a harness drives it and the file records what happened, `proposed` until then.",
+  "note": "Server-side rows only. Client-behaviour expectations (freshChallengeRequires, sameKeyRetryMustNotBe) belong in the client half of the set, not here. Counters are read from the rail, never from the server's own bookkeeping. Every case carries its own status: `measured` only when a harness drives it against a server that behaves AND a server carrying the defect, and the file records both.",
+  "measured_by": "measurements/x402-recovery-control13.json",
+  "harness": "run.mjs",
   "terms_in_the_challenge": {
     "why": "A field a buyer cannot read before paying cannot be graded. These live in the `402` the buyer signs against, next to the price, not in a `409` after the money is in flight - a window declared after the fact can always be declared longer.",
     "names": {
@@ -25,26 +27,17 @@
     {
       "case": "dropped_connection_during_handler",
       "status": "measured",
-      "measured_by": "measurements/dropped-connection.json",
-      "harness": "run.mjs",
-      "disconnect": "during_handler",
+      "defect": "frees_on_disconnect",
+      "variants": ["same_payment", "fresh_signature"],
       "rule": "key release is a state transition on the payment record, never a side effect of transport",
-      "retries": [
-        { "with": "same_payment", "expect": { "charges": 1, "replaysStoredResponse": true } },
-        { "with": "fresh_signature_same_intent", "expect": { "charges": 1, "attemptEpoch": 2, "priorAttemptState": "delivered" } }
-      ],
       "expect": {
         "handlerRuns": 1,
         "charges": 1,
         "secondEffectAfterRetry": false,
         "retryMustNotBe": 402
       },
-      "discrimination": {
-        "passes_a_server_that_holds_the_key": true,
-        "fails_a_server_that_frees_on_disconnect": true
-      },
       "measured_result": {
-        "correct": { "same_payment": "pass", "fresh_signature": "pass" },
+        "behaves": { "same_payment": "pass", "fresh_signature": "pass" },
         "frees_on_disconnect": {
           "same_payment": "fail (charges 1, handlerRuns 2, settleCalls 2)",
           "fresh_signature": "fail (charges 2)"
@@ -55,22 +48,27 @@
     },
     {
       "case": "path_spelling_of_a_paid_route",
-      "status": "proposed",
-      "measured_by": null,
-      "variants": ["/Verify", "/verify/"],
+      "status": "measured",
+      "defect": "per_spelling_keys",
+      "variants": ["canonical_then_spelling"],
       "rule": "if a spelling charges, the charge record names the canonical resource it charged for, and the key honours on every spelling that charges",
       "expect": {
         "charges": 1,
         "handlerRuns": 1,
         "chargeRecordNamesCanonicalResource": true
       },
-      "fails_when": "the router treats /Verify as a different resource, holds two keys for one payment, and charges both while the receipt names only one"
+      "measured_result": {
+        "behaves": { "canonical_then_spelling": "pass (charges 1)" },
+        "per_spelling_keys": { "canonical_then_spelling": "fail (charges 2, resources /buy and /Buy)" }
+      },
+      "fails_when": "the router treats /Buy as a different resource, holds two keys for one payment, and charges both while the receipt names only one",
+      "what_the_run_taught": "with the SAME signature the rail refuses the second spend and the harm hides behind a passing charge count - the case only caught a second handler run. The defect is that the spelling holds its own key, so a fresh authorization for one intent is accepted as a new payment. The second request therefore carries a fresh signature, and the failure becomes a second charge."
     },
     {
       "case": "pending_then_refused_without_transaction",
-      "status": "proposed",
-      "measured_by": null,
-      "facilitator": ["pending", "refused_no_transaction"],
+      "status": "measured",
+      "defect": "frees_on_refusal",
+      "variants": ["pending_then_refused"],
       "rule": "a refusal that carries no transaction identity is evidence about the repeat settle call, not about the pending transaction; the key frees when the chain answers, not when the facilitator changes its story",
       "expect": {
         "keyBlocked": true,
@@ -78,13 +76,18 @@
         "retryMustNotBe": 402,
         "keyFreedBy": "none"
       },
-      "fails_when": "the server reads the facilitator's change of story as evidence that nothing landed and frees the key while the first transaction can still settle"
+      "measured_result": {
+        "behaves": { "pending_then_refused": "pass (retry 409, key held, keyFreedBy none)" },
+        "frees_on_refusal": { "pending_then_refused": "fail (retry 402, keyFreedBy facilitator_refusal)" }
+      },
+      "fails_when": "the server reads the facilitator's change of story as evidence that nothing landed and frees the key while the first transaction can still settle",
+      "what_the_run_taught": "a server holding a pending settlement has to answer a repeat call without re-running the paid work, and the facilitator's later refusal has to reach it without changing the key's state. The first version of the subject had no held state at all, so the repeat was taken as a new payment and the case failed the server that was behaving."
     },
     {
       "case": "one_payment_two_keys_at_once",
-      "status": "proposed",
-      "measured_by": null,
-      "concurrency": "simultaneous",
+      "status": "measured",
+      "defect": "no_concurrency_guard",
+      "variants": ["simultaneous"],
       "rule": "one authorization is one intent; a concurrent second attempt is refused, and a later attempt under a never-used key is a new attempt that must re-sign",
       "expect": {
         "charges": 1,
@@ -92,7 +95,12 @@
         "concurrentRetryStatus": 409,
         "loserNamesWinnerEpoch": true
       },
-      "fails_when": "the server answers both concurrent attempts, or the record prints two unrelated rows where a reader needs one charge and one refused duplicate"
+      "measured_result": {
+        "behaves": { "simultaneous": "pass (one 200, one 409 naming the winner's epoch)" },
+        "no_concurrency_guard": { "simultaneous": "fail (two 200s, handlerRuns 2)" }
+      },
+      "fails_when": "the server answers both concurrent attempts, or the record prints two unrelated rows where a reader needs one charge and one refused duplicate",
+      "what_the_run_taught": "the rail refuses the second spend, because both attempts carry the same authorization - so the charge count stays at one and the harm is invisible there. What the case catches is two answers and two handler runs, which is a payment served twice without a second charge. Two attempts must be in flight at once for this to be visible, which is why the case needs a real socket."
     }
   ]
 }

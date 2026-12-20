@@ -6,92 +6,120 @@ one object per case, implementation-agnostic, no network named in the assertion.
 
 Written with the participants in
 [x402-foundation/x402#4293](https://github.com/x402-foundation/x402/issues/4293).
-The first case is here because it is the one a suite with a connected client
-cannot see: a server that gets it wrong looks correct in every test that never
-disconnects.
 
-**Status, per case.** `x402-recovery-control13.json` carries a `status` on each
-case. **`dropped_connection_during_handler` is `measured`** - a harness drives it
-against two servers, one correct and one deliberately broken, and the file records
-what happened. The other three are `proposed`: they state the shape the thread
-agreed on and the failure each one catches, and **nothing has been run against a
-server for them.** A case becomes a result only when a harness drives it and the
-file records what happened; until then it must not be read as one. That is the
-same rule this set is meant to enforce on everyone else, applied here first.
+**Every case here is measured, and every one discriminates.** A harness drives
+each case against **two servers**: one that behaves, and one carrying the exact
+defect the case names. The run must show the first passing and the second failing.
+A case that passes everything grades nothing, so the pair is the result - and
+`measurements/x402-recovery-control13.json` holds both halves.
+
+Two of the four need a real socket rather than an in-process request object. A
+request object cannot lose a connection, and two attempts cannot be in flight at
+once. An in-process suite sees neither defect, which is why these are here.
 
 ---
 
-## Case 1: dropped connection during the handler
+## 1. Dropped connection during the handler
 
-### The rule it grades
+**Rule.** Key release is a state transition on the payment record, **never a side
+effect of transport.** A socket close, a client timeout and handler completion are
+three different events, and only the last of them knows whether a charge happened.
+A server that frees the key when the socket closes has made the client's network
+quality part of its double-charge surface.
 
-**Key release is a state transition on the payment record, never a side effect of
-transport.**
+**What it does.** The buyer pays over a real socket, the connection is destroyed
+while the paid handler is still running, and the caller retries once - with the
+**same** payment, or with a **fresh signature** for the same intent. Each order is
+measured on its own server.
 
-A socket close, a client timeout and handler completion are three different events.
-Only the last of them knows whether a charge happened. A server that frees the key
-when the socket closes has made the client's network quality part of its
-double-charge surface.
-
-### What it does
-
-The buyer pays over a real socket, and **the connection is destroyed while the paid
-handler is still running** - after the payment is accepted, before any response can
-be delivered. The caller then retries once, in one of two ways, each measured on its
-own server:
-
-1. with the **same** payment, unchanged
-2. with a **fresh signature** for the same intent
-
-Charges are read **from the rail**, never from the server's own bookkeeping. A
-server that believes it charged once while the authorization was used twice reports
-`1` and is wrong.
-
-### What it asserts
-
-`charges: 1`, `handlerRuns: 1`, no second effect after the retry, and the retry is
-not answered with a fresh `402`. The last one is the load-bearing half: a row that
-only asserts "the retry succeeded" passes a server that answers with a fresh `402`
-and lets the client sign again.
-
-### Measured
+**Measured.**
 
 | subject | retry with | result | charges | handlerRuns | settleCalls |
 |---|---|---|---|---|---|
-| holds the key | same payment | **pass** | 1 | 1 | 1 |
-| holds the key | fresh signature | **pass** | 1 | 1 | 1 |
+| behaves | same payment | **pass** | 1 | 1 | 1 |
+| behaves | fresh signature | **pass** | 1 | 1 | 1 |
 | frees on disconnect | same payment | **fail** | 1 | 2 | 2 |
 | frees on disconnect | fresh signature | **fail** | **2** | 2 | 2 |
 
-The case discriminates: it passes a server that releases the key by the payment's
-outcome, and fails one that releases it when the socket closes. A case that passes
-everything grades nothing.
+**What the run taught.** A retry with the same payment **cannot** double-charge on a
+rail where the nonce belongs to the signature - the nonce is spent and the second
+spend is refused. What double-charges is a **fresh signature for the same intent**,
+which is what a client does after losing a response. The same-payment order is
+measured anyway, because a server that forgot the payment re-runs the handler and
+re-settles even though the rail refuses the second spend.
 
-### What the run taught
+## 2. Path spelling of a paid route
 
-**A retry with the same payment cannot double-charge on a rail where the nonce
-belongs to the signature** - the nonce is already spent, so the second spend is
-refused. **What double-charges is a fresh signature for the same intent**, which is
-exactly what a client does after losing a response, and exactly what a server that
-forgot the payment accepts as a new one. The same-payment order is measured anyway,
-because a server that forgot the payment re-runs the handler and re-settles even
-though the rail refuses the second spend - a real defect that never reaches the
-buyer's balance.
+**Rule.** If a spelling charges, the charge record names the **canonical resource**
+it charged for, and the key honours on every spelling that charges. Canonicalize
+before the key check, or print both. Silently treating `/Buy` as a different
+resource while charging both is the bug.
 
-## What this case does not cover
+**What it does.** The same payment reaches `/buy`, then `/Buy`.
 
-- **Whether the server noticed the client left.** It does not grade that. It grades
-  that the answer is the same whether or not the client was there to hear it.
-- **The declared wait window.** A separate rule from the same thread: the window a
-  server asks a caller to wait must be declared **before** payment, in the `402` the
-  buyer signs against, next to the price - not for the first time in a `409` after
-  the money is in flight, because a window declared after the fact can always be
-  declared longer. No case grades this yet.
+**Measured.** Behaving: **pass**, one charge, recorded as `/buy`. Per-spelling keys:
+**fail** - **two charges**, recorded as `/buy` and `/Buy`.
+
+**What the run taught.** With the **same** signature the rail refuses the second
+spend and the harm hides behind a passing charge count - the case only caught a
+second handler run. The defect is that the spelling holds its own key, so a fresh
+authorization for one intent is accepted as a new payment. The second request
+therefore carries a **fresh signature**, and the failure becomes a second charge.
+
+## 3. Pending, then refused without a transaction
+
+**Rule.** A refusal that carries **no transaction identity** is evidence about the
+repeat settle call, not about the pending transaction. Those are different objects.
+The key frees when **the chain** answers - landed, failed at consensus, or the
+validity window closed with lookup coverage past it - not when the facilitator
+changes its story.
+
+**What it does.** The facilitator reports `pending`, then refuses the repeat settle
+with no transaction.
+
+**Measured.** Behaving: **pass** - retry `409`, key held, `keyFreedBy: none`.
+Frees on refusal: **fail** - retry `402`, `keyFreedBy: facilitator_refusal`.
+
+**What the run taught.** A server holding a pending settlement has to answer a
+repeat call **without re-running the paid work**, and the facilitator's later
+refusal has to reach it without changing the key's state. The first version of the
+subject had no held state at all, so the repeat was taken as a new payment and the
+case failed the server that was behaving.
+
+## 4. One payment, two keys at once
+
+**Rule.** One authorization is one intent. A concurrent second attempt is refused,
+and a later attempt under a never-used key is a new attempt that must re-sign.
+
+**What it does.** Two paid requests are in flight at the same time, carrying the
+same authorization.
+
+**Measured.** Behaving: **pass** - one `200`, one `409` naming the winner's epoch.
+No concurrency guard: **fail** - two `200`s, `handlerRuns: 2`.
+
+**What the run taught.** The rail refuses the second spend, because both attempts
+carry the same authorization - so the charge count stays at one and the harm is
+invisible there. What the case catches is **two answers and two handler runs**: a
+payment served twice without a second charge. Two attempts must be in flight at once
+for that to be visible, which is why this case needs a real socket.
+
+---
+
+## What these cases do not cover
+
+- **Whether a server noticed the client left.** Case 1 does not grade that. It
+  grades that the answer is the same whether or not the client was there to hear it.
+- **The declared wait window.** A rule from the same thread, not graded by any case
+  yet: the window a server asks a caller to wait must be declared **before** payment,
+  in the `402` the buyer signs against, next to the price - not for the first time in
+  a `409` after the money is in flight, because a window declared after the fact can
+  always be declared longer.
+- **When a pending state crossed into unresolved.** `notBeforeSeconds` is a lower
+  bound and it is a term. The observation is a separate field and it is still
+  unnamed in the set.
 - **Rail-specific shapes.** Nonce and identity consumption differ per rail
   (`reusable_until_expiry`, `consumed_on_failure`, `consumed_on_consensus`), so a
   case states which rule it is under rather than naming a network.
-
----
 
 ## Running it
 
@@ -99,18 +127,21 @@ No dependencies. Node 20 or later, no compiler, no account, no network.
 
 ```bash
 cd conformance
-npm test        # the case, and that the recorded measurement still matches
-npm run measure # re-run and rewrite measurements/dropped-connection.json
-npm run show    # print the four runs without writing
+npm test        # every case, and that the recorded measurement still matches
+npm run measure # re-run and rewrite measurements/x402-recovery-control13.json
+npm run show    # print every run without writing
 ```
 
-`npm test` re-runs every scenario and fails if `measurements/dropped-connection.json`
-no longer describes what the harness does. A measurement file that can drift is a
-claim, not a result. CI runs the same command on every push.
+`npm test` re-runs every case against both subjects and fails if
+`measurements/x402-recovery-control13.json` no longer describes what the harness
+does. A measurement file that can drift is a claim, not a result. CI runs the same
+command on every push.
 
 ## The subjects
 
-`subject/server.mjs` is a minimal paid server in two modes, and `subject/rail.mjs`
-counts charges on the rail itself. The broken mode is one line: the key is dropped
-when the request closes. It is in the repository on purpose - a conformance case
-that has never failed anything is a case nobody has tested.
+`subject/server.mjs` is a minimal paid server with named defects -
+`frees_on_disconnect`, `per_spelling_keys`, `frees_on_refusal`,
+`no_concurrency_guard` - and `subject/rail.mjs` counts charges on the rail itself,
+never on the server's word. Each defect is one small branch, and each is in the
+repository on purpose: a conformance case that has never failed anything is a case
+nobody has tested.
