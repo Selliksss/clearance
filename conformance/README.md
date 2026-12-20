@@ -18,7 +18,7 @@ served **beside** charges. A rail refuses a second spend on an authorization it 
 already spent, so a server that served the paid work twice still shows one charge -
 and a runner grading only the rail would print clean over it.
 
-Two of the five need a real socket rather than an in-process request object. A
+Two of the six need a real socket rather than an in-process request object. A
 request object cannot lose a connection, and two attempts cannot be in flight at
 once. An in-process suite sees neither defect, which is why these are here.
 
@@ -127,7 +127,30 @@ crossing moves with the look.
 third starts it and the fourth reports it. The first version of this case compared
 the wrong pair and failed the server that was behaving - the same lesson the pending
 case taught, met again: **when a case fails the subject that behaves, the stand-in is
-missing a state, not the expectation.**
+missing a state, not the expectation.** And comparing timestamps is not enough either:
+**the answer has to name which check it came from, or the row grades timing luck.**
+
+## 6. An absence claim carries its coverage
+
+**Rule.** `not_settled` is a claim about a search, so it names the boundary of that
+search. **An absence claim carries coverage at or past the validity end**, on the
+chain's clock. Coverage short of the end, or coverage unstated, is not proof of
+absence.
+
+**What it does.** The facilitator reports `pending`, then that the chain was read and
+the payment is not there. The caller retries. An empty result is only proof once the
+read has covered the validity end; short of that it is a read that has not finished
+looking.
+
+**Measured.** Behaving: **pass** - absence is claimed only with coverage past the end.
+Calls an empty read proof: **fail** - the claim arrives with coverage short of the end.
+
+**What the run taught.** The two sides of the thread **agree on the facts and differ on
+the name.** One would call an empty short read `unreadable`; the server calls it
+`not_settled` and argues, correctly, that the read worked and calling it unreadable
+would be untrue. So the row grades the **facts**, not the spelling: whatever the state
+is called, an absence claim must carry coverage. **The reader's question is whether
+waiting helps, and coverage is what answers it.**
 
 ---
 

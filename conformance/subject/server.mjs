@@ -27,6 +27,12 @@
 //     `lastCheckedAt`, so the record can no longer say when the state actually
 //     crossed - the crossing is rewritten by every look at it.
 //
+//   defects: ["calls_an_empty_read_proof"]
+//     a read that came back empty is reported as `not_settled` while its
+//     coverage stops short of the validity end. An empty result from a read
+//     that has not finished looking is not proof of absence, and a buyer who
+//     cannot tell the two apart cannot tell whether waiting helps.
+//
 // Each defect is one small branch, on purpose. What is being graded is not the
 // server's feature set but one question per case.
 
@@ -98,6 +104,11 @@ export function createSubjectServer({ defects = [], rail, declaredWindowSeconds 
   let ticks = 0;
   const tick = () => ++ticks;
 
+  // How far a read reached, on the chain's clock. `not_settled` is only honest
+  // when the read covered at or past the validity end; short of it, an empty
+  // result is a read that has not finished looking, not proof of absence.
+  const coverage = () => (has("calls_an_empty_read_proof") ? "T-1" : "T-end");
+
   const sendUnresolved = (record) => ({
     status: 503,
     body: {
@@ -109,6 +120,8 @@ export function createSubjectServer({ defects = [], rail, declaredWindowSeconds 
         unresolvedAt: record.unresolvedAt,
         lastCheckedAt: record.lastCheckedAt,
         lastCheckResult: record.lastCheckResult,
+        lookupCoveredThrough: record.lookupCoveredThrough,
+        lastCheckNumber: record.lastCheckNumber,
         contact: "seller@example.invalid",
       },
     },
@@ -158,16 +171,21 @@ export function createSubjectServer({ defects = [], rail, declaredWindowSeconds 
         ? { outcome: "refused", transaction: null }
         : control.facilitator === "pending_then_unreadable"
           ? { outcome: "unreadable", transaction: null }
-          : rail.settle(sig, { resource: spelling });
+          : control.facilitator === "pending_then_not_settled"
+            ? { outcome: "not_settled", transaction: null }
+            : rail.settle(sig, { resource: spelling });
 
-      if (again.outcome === "unreadable") {
-        // The chain cannot be read. The payment is unresolved, and it is not
-        // final: a later check may still answer.
+      if (again.outcome === "unreadable" || again.outcome === "not_settled") {
+        // The chain was read, or could not be read. Either way the payment is
+        // unresolved, and it is not final: a later check may still answer.
+        const result = control.facilitator === "pending_then_not_settled" ? "not_settled" : "unreadable";
         record.state = "unresolved";
         record.stagedAt = tick();
         record.unresolvedAt = tick();
         record.lastCheckedAt = record.unresolvedAt;
-        record.lastCheckResult = "unreadable";
+        record.lastCheckNumber = 1;
+        record.lastCheckResult = result;
+        record.lookupCoveredThrough = result === "not_settled" ? coverage() : null;
         record.pendingCheckResult = null;
         const u = sendUnresolved(record);
         return send(u.status, u.body);
@@ -191,11 +209,14 @@ export function createSubjectServer({ defects = [], rail, declaredWindowSeconds 
 
     // Unresolved: answered from the record, never by re-running the paid work.
     // A retry starts a new check in the background, so the result of that check
-    // shows on the NEXT retry, not on the one that started it.
+    // shows on the NEXT retry, not on the one that started it - and the answer
+    // names which check it came from, or the row grades timing luck.
     if (record?.state === "unresolved") {
       if (record.pendingCheckResult !== null) {
         record.lastCheckResult = record.pendingCheckResult;
         record.lastCheckedAt = tick();
+        record.lastCheckNumber += 1;
+        record.lookupCoveredThrough = record.lastCheckResult === "not_settled" ? coverage() : null;
         if (has("rewrites_the_crossing")) {
           // THE DEFECT: the crossing moves with every look at it, so a later
           // reader can no longer say when the state actually crossed.
@@ -230,6 +251,8 @@ export function createSubjectServer({ defects = [], rail, declaredWindowSeconds 
       unresolvedAt: null,
       lastCheckedAt: null,
       lastCheckResult: null,
+      lookupCoveredThrough: null,
+      lastCheckNumber: null,
       pendingCheckResult: null,
     };
     records.set(key, fresh);
@@ -250,7 +273,7 @@ export function createSubjectServer({ defects = [], rail, declaredWindowSeconds 
     // payment therefore cannot double-charge; a fresh signature can.
     control.settleCalls += 1;
     const settlement =
-      control.facilitator === "pending_then_refused" || control.facilitator === "pending_then_unreadable"
+      control.facilitator === "pending_then_refused" || control.facilitator === "pending_then_unreadable" || control.facilitator === "pending_then_not_settled"
         ? { outcome: "pending", transaction: null }
         : rail.settle(sig, { resource: spelling });
 

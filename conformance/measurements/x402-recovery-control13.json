@@ -1,6 +1,6 @@
 {
   "set": "x402-recovery",
-  "measured_at": "2026-12-20T18:00:37.399Z",
+  "measured_at": "2026-12-20T18:51:48.114Z",
   "harness": "conformance/run.mjs",
   "cases": [
     {
@@ -528,6 +528,10 @@
                 "ok": true
               },
               {
+                "what": "the answer names a later check",
+                "ok": true
+              },
+              {
                 "what": "the check result is named",
                 "ok": true
               },
@@ -551,15 +555,18 @@
               "third": {
                 "status": 503,
                 "unresolvedAt": 2,
-                "lastCheckedAt": 2
+                "lastCheckedAt": 2,
+                "lastCheckNumber": 1
               },
               "fourth": {
                 "status": 503,
                 "unresolvedAt": 2,
-                "lastCheckedAt": 3
+                "lastCheckedAt": 3,
+                "lastCheckNumber": 2
               },
               "crossingMoved": false,
               "lastCheckedMoved": true,
+              "checkAdvanced": true,
               "lastCheckResult": "unreadable",
               "handlerRuns": 1,
               "charges": 0
@@ -593,6 +600,10 @@
                 "ok": true
               },
               {
+                "what": "the answer names a later check",
+                "ok": true
+              },
+              {
                 "what": "the check result is named",
                 "ok": true
               },
@@ -616,16 +627,122 @@
               "third": {
                 "status": 503,
                 "unresolvedAt": 2,
-                "lastCheckedAt": 2
+                "lastCheckedAt": 2,
+                "lastCheckNumber": 1
               },
               "fourth": {
                 "status": 503,
                 "unresolvedAt": 4,
-                "lastCheckedAt": 3
+                "lastCheckedAt": 3,
+                "lastCheckNumber": 2
               },
               "crossingMoved": true,
               "lastCheckedMoved": true,
+              "checkAdvanced": true,
               "lastCheckResult": "unreadable",
+              "handlerRuns": 1,
+              "charges": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "case": "not_settled_carries_its_coverage",
+      "defect": "calls_an_empty_read_proof",
+      "discrimination": {
+        "passes_a_server_that_behaves": true,
+        "fails_the_defect_it_names": true
+      },
+      "runs": [
+        {
+          "variant": "read_short_then_long",
+          "correct": {
+            "pass": true,
+            "checks": [
+              {
+                "what": "the first call is pending, not answered",
+                "ok": true
+              },
+              {
+                "what": "the payment is reported unresolved",
+                "ok": true
+              },
+              {
+                "what": "it stays unresolved",
+                "ok": true
+              },
+              {
+                "what": "an absence claim carries coverage past the end",
+                "ok": true
+              },
+              {
+                "what": "the paid work is not re-run",
+                "ok": true
+              },
+              {
+                "what": "nothing is charged",
+                "ok": true
+              }
+            ],
+            "observed": {
+              "first": {
+                "status": 202
+              },
+              "second": {
+                "status": 503
+              },
+              "third": {
+                "status": 503
+              },
+              "lastCheckResult": "not_settled",
+              "lookupCoveredThrough": "T-end",
+              "claimIsCovered": true,
+              "handlerRuns": 1,
+              "charges": 0
+            }
+          },
+          "broken": {
+            "pass": false,
+            "checks": [
+              {
+                "what": "the first call is pending, not answered",
+                "ok": true
+              },
+              {
+                "what": "the payment is reported unresolved",
+                "ok": true
+              },
+              {
+                "what": "it stays unresolved",
+                "ok": true
+              },
+              {
+                "what": "an absence claim carries coverage past the end",
+                "ok": false
+              },
+              {
+                "what": "the paid work is not re-run",
+                "ok": true
+              },
+              {
+                "what": "nothing is charged",
+                "ok": true
+              }
+            ],
+            "observed": {
+              "first": {
+                "status": 202
+              },
+              "second": {
+                "status": 503
+              },
+              "third": {
+                "status": 503
+              },
+              "lastCheckResult": "not_settled",
+              "lookupCoveredThrough": "T-1",
+              "claimIsCovered": false,
               "handlerRuns": 1,
               "charges": 0
             }

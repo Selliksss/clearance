@@ -39,18 +39,21 @@
         "unresolvedAt": "when it crossed into unresolved. A fact, and it does not move: a later look must not rewrite it",
         "lastCheckedAt": "when the server last asked the chain. Moves with each new check, unlike `unresolvedAt`",
         "lastCheckResult": "what came back: `unreadable`, `not_settled` when the chain was read and the payment is neither settled nor proven expired, or `never_checked` for a payment the server has no way to look up",
+        "lookupCoveredThrough": "how far the read reached, on the CHAIN's clock, not the server's wall clock. `null` when nothing could be read. A `not_settled` without this, or with coverage short of the validity end, is an empty result called proof",
+        "lastCheckNumber": "goes up by one with each completed check. Checks of one payment never overlap, so a slow one cannot replace a newer one and `lastCheckedAt` never decreases. A retry is answered from the check it names; if it starts a new one, the number is higher on a later retry",
         "contact": "who a human reaches about it"
       }
     },
-    "adopted_from": "a32116150-ctrl, x402-foundation/x402#4293, commits 23238f4 and aad5c14, live on production and testnet.vex402.online",
+    "adopted_from": "a32116150-ctrl, x402-foundation/x402#4293, commits 23238f4, aad5c14 and 777945c, live on production and testnet.vex402.online. Coverage and check numbering named by VoiceScapee",
     "invariant": "`unresolvedAt` never precedes the declared bound, restarts included. A server that reports a crossing before its own declared bound has either mis-stated the bound or mis-read the chain, and those are different failures.",
     "not_terminal": "`503 payment_unresolved` blocks the key and carries no `Retry-After`, but it is no longer final: a later retry of the same payment asks the chain again and the record follows the answer. So `unresolved` is not a terminal state, and a reader needs to tell \"read and unresolved\" from \"not read since X\". `stagedAt` and `unresolvedAt` bracket the first crossing; `lastCheckedAt` and `lastCheckResult` carry the most recent look.",
     "retry_semantics": "a retry is answered from the record and starts a new check in the background, at most one every 30 s. The result of that check lands on the NEXT retry, not on the one that started it - which is why the case that grades it needs four calls, not three.",
-    "requirements_from_the_thread": {
-      "why": "Both are requirements raised by a third party rather than spellings they have built. The names below are proposals carried so the requirement is readable; neither is adopted until a server implements one and a run measures it. A requirement without an implementation is a requirement, not a field.",
-      "lookupCoveredThrough": "PROPOSED NAME. The time the read covered THROUGH, beside the time it happened. Without it `not_settled` overclaims: a read that came back empty because the indexer was behind is `unreadable` wearing a cleaner name. The invariant: `not_settled` implies coverage past the authorization's validity end. The rule: the timestamp of asking is not the coverage of the answer.",
-      "checkSequence": "PROPOSED NAME. Which check an answer came from, plus a monotonic `lastCheckedAt`. A slow check landing after a newer one must not move the timestamp backwards or replace a newer answer with a stale one. The invariants: `lastCheckedAt` never decreases, and the answer a retry carries names the check it was answered from.",
-      "asked_by": "VoiceScapee, x402-foundation/x402#4293, 2026-12-20"
+    "implemented_from_the_thread": {
+      "why": "Both were raised as requirements, then built by the server this set grades, then measured here. A requirement without an implementation is a requirement, not a field; these have both.",
+      "lookupCoveredThrough": "BUILT. The time the read covered THROUGH, on the chain's clock, beside the time it happened. Without it `not_settled` overclaims: a read that came back empty because the indexer was behind is `unreadable` wearing a cleaner name. The invariant: `not_settled` implies coverage at or past the validity end. The rule: the timestamp of asking is not the coverage of the answer.",
+      "checkSequence": "BUILT as `lastCheckNumber`. Which check an answer came from, plus a monotonic `lastCheckedAt`. A slow check landing after a newer one must not move the timestamp backwards or replace a newer answer with a stale one. The invariants: `lastCheckedAt` never decreases, and the answer a retry carries names the check it was answered from.",
+      "raised_by": "VoiceScapee, x402-foundation/x402#4293, 2026-12-20; built by a32116150-ctrl the same day at 777945c",
+      "open_disagreement": "the label for an empty read whose coverage stops short of the validity end. One side would call it `unreadable`; the server calls it `not_settled` and argues, correctly, that the read worked and calling it unreadable would be untrue. The facts agree and the names differ, so the row grades the FACTS: a `not_settled` must carry coverage at or past the end, and coverage short of it must not be presented as proof of absence. Whatever the state is called, the reader's question is whether waiting helps, and coverage answers it."
     }
   },
   "cases": [
@@ -157,6 +160,28 @@
       },
       "fails_when": "the server writes the unresolved timestamp again on every re-check, so a later reader can no longer say when the state actually crossed - every look at it rewrites it",
       "what_the_run_taught": "a retry is answered from the record and starts a check in the background, so the result of that check lands on the NEXT retry. Three calls are not enough to see it: the third starts the check and the fourth reports it. The first version of this case compared the wrong pair and failed the server that was behaving, which is the same lesson the pending case taught - when a case fails the subject that behaves, the stand-in is missing a state, not the expectation."
+    },
+    {
+      "case": "not_settled_carries_its_coverage",
+      "status": "measured",
+      "defect": "calls_an_empty_read_proof",
+      "variants": ["read_short_then_long"],
+      "rule": "`not_settled` is a claim about a search, so it names the boundary of that search. An absence claim carries coverage at or past the validity end, on the chain's clock. Coverage short of the end, or coverage unstated, is not proof of absence",
+      "expect": {
+        "firstCallStatus": 202,
+        "secondCallStatus": 503,
+        "thirdCallStatus": 503,
+        "lastCheckResult": "not_settled",
+        "lookupCoveredThrough": "T-end",
+        "handlerRuns": 1,
+        "charges": 0
+      },
+      "measured_result": {
+        "behaves": { "read_short_then_long": "pass (absence claimed only with coverage past the end)" },
+        "calls_an_empty_read_proof": { "read_short_then_long": "fail (an absence claim with coverage short of the end)" }
+      },
+      "fails_when": "a read that came back empty is reported as settled-not-there while its coverage stops short of the validity end - an empty result from a read that has not finished looking, presented as proof of absence",
+      "what_the_run_taught": "the two sides of the thread agree on the facts and differ on the name. One would call an empty short read `unreadable`; the server calls it `not_settled` and argues that the read worked, so calling it unreadable would be untrue. Both are right about the facts. The row therefore grades the facts and not the spelling: whatever the state is called, an absence claim must carry coverage, and coverage short of the end must not be presented as proof. The reader's question is whether waiting helps, and coverage is what answers it."
     }
   ]
 }

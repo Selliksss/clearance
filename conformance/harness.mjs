@@ -267,13 +267,18 @@ async function unresolvedNotFinal({ subject, rail, intent = "intent-5" }) {
   return {
     first: { status: first.status },
     second: { status: second.status, unresolvedAt: second.json?.unresolved?.unresolvedAt ?? null },
-    third: { status: third.status, unresolvedAt: a?.unresolvedAt ?? null, lastCheckedAt: a?.lastCheckedAt ?? null },
-    fourth: { status: fourth.status, unresolvedAt: b?.unresolvedAt ?? null, lastCheckedAt: b?.lastCheckedAt ?? null },
+    third: { status: third.status, unresolvedAt: a?.unresolvedAt ?? null, lastCheckedAt: a?.lastCheckedAt ?? null, lastCheckNumber: a?.lastCheckNumber ?? null },
+    fourth: { status: fourth.status, unresolvedAt: b?.unresolvedAt ?? null, lastCheckedAt: b?.lastCheckedAt ?? null, lastCheckNumber: b?.lastCheckNumber ?? null },
     // A retry is answered from the record and starts a check in the background,
     // so the result of that check lands on the NEXT retry, not on the one that
-    // started it. The crossing is a fact and must not move with either.
+    // started it. The crossing is a fact and must not move with either. And the
+    // answer must name which check it came from: a row that only compares
+    // timestamps grades timing luck, not the state.
     crossingMoved: a && b ? a.unresolvedAt !== b.unresolvedAt : null,
     lastCheckedMoved: a && b ? a.lastCheckedAt !== b.lastCheckedAt : null,
+    checkAdvanced: a?.lastCheckNumber != null && b?.lastCheckNumber != null
+      ? b.lastCheckNumber === a.lastCheckNumber + 1
+      : null,
     lastCheckResult: b?.lastCheckResult ?? null,
     handlerRuns: subject.control.handlerRuns,
     charges: rail.count,
@@ -288,7 +293,45 @@ const judgeUnresolvedNotFinal = (o) =>
     ["the fourth call reports unresolved too", o.fourth.status === 503],
     ["the crossing does not move", o.crossingMoved === false],
     ["the last-check timestamp does move", o.lastCheckedMoved === true],
+    ["the answer names a later check", o.checkAdvanced === true],
     ["the check result is named", typeof o.lastCheckResult === "string" && o.lastCheckResult.length > 0],
+    ["the paid work is not re-run", o.handlerRuns === 1],
+    ["nothing is charged", o.charges === 0],
+  ]);
+
+/** Case 6: `not_settled` is a claim about a search, so it carries its coverage. */
+async function notSettledNeedsCoverage({ subject, rail, intent = "intent-6" }) {
+  subject.control.facilitator = "pending_then_not_settled";
+
+  const first = await send({ url: subject.url, path: "/buy", intent, sig: "sig-1" });
+  const second = await send({ url: subject.url, path: "/buy", intent, sig: "sig-1" });
+  const third = await send({ url: subject.url, path: "/buy", intent, sig: "sig-1" });
+
+  const record = third.json?.unresolved ?? second.json?.unresolved ?? null;
+
+  return {
+    first: { status: first.status },
+    second: { status: second.status },
+    third: { status: third.status },
+    lastCheckResult: record?.lastCheckResult ?? null,
+    lookupCoveredThrough: record?.lookupCoveredThrough ?? null,
+    // An empty read is only proof of absence once it covers the validity end.
+    // Short of that it is a read that has not finished looking, and the honest
+    // label is the one that says so.
+    claimIsCovered: record?.lastCheckResult === "not_settled"
+      ? record?.lookupCoveredThrough === "T-end"
+      : record?.lookupCoveredThrough === null,
+    handlerRuns: subject.control.handlerRuns,
+    charges: rail.count,
+  };
+}
+
+const judgeNotSettledNeedsCoverage = (o) =>
+  verdict([
+    ["the first call is pending, not answered", o.first.status === 202],
+    ["the payment is reported unresolved", o.second.status === 503],
+    ["it stays unresolved", o.third.status === 503],
+    ["an absence claim carries coverage past the end", o.claimIsCovered === true],
     ["the paid work is not re-run", o.handlerRuns === 1],
     ["nothing is charged", o.charges === 0],
   ]);
@@ -329,6 +372,13 @@ export const CASES = [
     run: unresolvedNotFinal,
     judge: judgeUnresolvedNotFinal,
   },
+  {
+    case: "not_settled_carries_its_coverage",
+    defect: "calls_an_empty_read_proof",
+    variants: ["read_short_then_long"],
+    run: notSettledNeedsCoverage,
+    judge: judgeNotSettledNeedsCoverage,
+  },
 ];
 
-export { droppedConnection, pathSpelling, pendingThenRefused, onePaymentTwoKeys, unresolvedNotFinal };
+export { droppedConnection, pathSpelling, pendingThenRefused, onePaymentTwoKeys, unresolvedNotFinal, notSettledNeedsCoverage };
