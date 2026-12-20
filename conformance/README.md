@@ -143,8 +143,9 @@ read has covered the validity end; short of that it is a read that has not finis
 looking.
 
 **Measured.** Behaving: **pass** - absence is claimed only with coverage past the end.
-Two defects, both **fail**: coverage **short of the end**, and **no coverage at all** - a `null`
-coverage is the same error wearing a settled-sounding name.
+**Four defects, all fail:** coverage **short of the end**, **`null`**, **the key absent**, and a
+**zero** in it. **A row that catches only the literal `null` leaves omission and zero as the quiet
+way around it**, and a server that omits the field is not better than one that prints it.
 
 **What the run taught.** The two sides of the thread **agree on the facts and differ on
 the name.** One would call an empty short read `unreadable`; the server calls it
@@ -153,11 +154,13 @@ would be untrue. So the row grades the **facts**, not the spelling: whatever the
 is called, an absence claim must carry coverage. **The reader's question is whether
 waiting helps, and coverage is what answers it.**
 
-**And the second defect was added after the first was measured.** The row already
-asserted that a `not_settled` carries coverage past the end - but no defect produced a
-missing one, so that half of the assertion had never failed anything. **An assertion no
-defect exercises is a description, not a test**, and the fix is a second broken subject
-rather than a stronger sentence.
+**And two of the defects were added after the first was measured.** The row already
+asserted that a `not_settled` carries coverage past the end - but the only defect produced
+`null`, so the rest of the assertion had never failed anything. **An assertion no defect
+exercises is a description, not a test**, and the fix is another broken subject rather than
+a stronger sentence. The same lesson arrived twice in one evening, the second time from
+someone reading the row: **catching one spelling of a missing value makes the other
+spellings the way around the row.**
 
 ---
 

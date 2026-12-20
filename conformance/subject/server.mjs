@@ -38,6 +38,11 @@
 //     that was never bounded, wearing a settled-sounding name - the reader
 //     cannot tell "not landed yet" from "never looked".
 //
+//   defects: ["omits_the_coverage_key", "zeroes_the_coverage"]
+//     the same claim with the key absent, and with a zero in it. A row that
+//     catches only the literal `null` leaves both as the quiet way around it,
+//     and a server that omits the field is not better than one that prints it.
+//
 // Each defect is one small branch, on purpose. What is being graded is not the
 // server's feature set but one question per case.
 
@@ -112,26 +117,29 @@ export function createSubjectServer({ defects = [], rail, declaredWindowSeconds 
   // How far a read reached, on the chain's clock. `not_settled` is only honest
   // when the read covered at or past the validity end; short of it, an empty
   // result is a read that has not finished looking, not proof of absence.
-  const coverage = () =>
-    has("omits_the_coverage") ? null : has("calls_an_empty_read_proof") ? "T-1" : "T-end";
+  const coverage = () => {
+    if (has("calls_an_empty_read_proof")) return "T-1";
+    if (has("omits_the_coverage")) return null;
+    if (has("zeroes_the_coverage")) return "0";
+    return "T-end";
+  };
 
-  const sendUnresolved = (record) => ({
-    status: 503,
-    body: {
-      code: "payment_unresolved",
-      unresolved: {
-        operationId: record.intent,
-        resource: record.resource,
-        stagedAt: record.stagedAt,
-        unresolvedAt: record.unresolvedAt,
-        lastCheckedAt: record.lastCheckedAt,
-        lastCheckResult: record.lastCheckResult,
-        lookupCoveredThrough: record.lookupCoveredThrough,
-        lastCheckNumber: record.lastCheckNumber,
-        contact: "seller@example.invalid",
-      },
-    },
-  });
+  const sendUnresolved = (record) => {
+    const unresolved = {
+      operationId: record.intent,
+      resource: record.resource,
+      stagedAt: record.stagedAt,
+      unresolvedAt: record.unresolvedAt,
+      lastCheckedAt: record.lastCheckedAt,
+      lastCheckResult: record.lastCheckResult,
+      lastCheckNumber: record.lastCheckNumber,
+      contact: "seller@example.invalid",
+    };
+    // An omitted key is a fourth spelling of "no usable coverage", and a row
+    // that catches only the literal `null` leaves omission as the way around it.
+    if (!has("omits_the_coverage_key")) unresolved.lookupCoveredThrough = record.lookupCoveredThrough;
+    return { status: 503, body: { code: "payment_unresolved", unresolved } };
+  };
 
   const server = createHttpServer(async (req, res) => {
     const send = (status, body, headers = {}) => {
