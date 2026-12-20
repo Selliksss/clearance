@@ -43,6 +43,14 @@
 //     catches only the literal `null` leaves both as the quiet way around it,
 //     and a server that omits the field is not better than one that prints it.
 //
+//   defects: ["sends_the_wrong_type"]
+//     the right key, the right shape, the wrong type: a number where a chain
+//     time belongs. A lenient reader coerces it and passes, a strict one fails
+//     it, and the buyer sees whichever the surface chose - so a row that
+//     coerces has graded its own tolerance, not the server. Wrong type sits
+//     inside "the value wrong" and is named here so the next implementer does
+//     not write the coercion and call it robustness.
+//
 //   defects: ["omits_the_whole_record", "sends_an_empty_record"]
 //     the 503 carries no record at all, and then a record with nothing in it.
 //     Silence is the failure a reader is most likely to misread as "nothing
@@ -132,6 +140,7 @@ export function createSubjectServer({ defects = [], rail, declaredWindowSeconds 
     if (has("calls_an_empty_read_proof")) return "T-1";
     if (has("omits_the_coverage")) return null;
     if (has("zeroes_the_coverage")) return "0";
+    if (has("sends_the_wrong_type")) return 0;
     return "T-end";
   };
 

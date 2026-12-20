@@ -143,15 +143,28 @@ read has covered the validity end; short of that it is a read that has not finis
 looking.
 
 **Measured.** Behaving: **pass** - absence is claimed only with coverage past the end.
-**Six defects, all fail:** coverage **short of the end**, **`null`**, **the key absent**, a
-**zero** in it, **no record at all**, and **an empty record**. The row asserts **the record is
-there**, then **that it carries the fields it is for**, and only then **what those fields say** - so
-an absent row, an empty row and a present-but-unreadable row fail as three, not as one bucket.
+**Seven defects, all fail:** coverage **short of the end**, **`null`**, **the key absent**, a
+**zero** in it, **the right shape with the wrong type**, **no record at all**, and **an empty
+record**. The row asserts **the record is there**, then **that it carries the fields it is for**,
+then **that a coverage value is a chain time rather than a coerced number**, and only then **what
+it says** - so an absent row, an empty row and a present-but-unreadable row fail as three, not as
+one bucket.
 
-**And the list closes.** These six are not a sample: they are **the ways a JSON object can fail to
+**And the list closes.** These are not a sample: they are **the ways a JSON object can fail to
 carry a required value** - the value wrong, `null`, the key absent, a zero, the parent absent, the
 parent empty. That is what makes "every spelling needs a subject" a finite instruction rather than
 an invitation to keep finding one more.
+
+**Wrong type is inside "the value wrong", and it is named because of what a reader does with it.**
+A lenient reader coerces a number where a chain time belongs and passes; a strict reader fails it;
+the buyer sees whichever the surface chose. **A row that coerces has graded its own tolerance, not
+the server** - and naming it in the file is what stops the next implementer writing the coercion
+and calling it robustness.
+
+**The other half's list is not this one.** The ways a **surface** can fail to show a visible
+unknown are enumerable too - absent, blank, a spinner that quietly expires, a sentence without its
+as-of time, an as-of time without a sentence - and **a green field row beside any of those is a
+finding on the surface half, not a pass on this one.** Neither half borrows the other's green.
 
 **What the run taught.** The two sides of the thread **agree on the facts and differ on
 the name.** One would call an empty short read `unreadable`; the server calls it
@@ -160,7 +173,7 @@ would be untrue. So the row grades the **facts**, not the spelling: whatever the
 is called, an absence claim must carry coverage. **The reader's question is whether
 waiting helps, and coverage is what answers it.**
 
-**And five of the defects were added after the first was measured.** The row already asserted
+**And six of the defects were added after the first was measured.** The row already asserted
 that a `not_settled` carries coverage past the end - but the first defect produced only `null`, so
 the rest of the assertion had never failed anything. **An assertion no defect exercises is a
 description, not a test.** Then the rule arrived again, generalised, from someone reading the row:

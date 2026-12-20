@@ -323,6 +323,7 @@ async function notSettledNeedsCoverage({ subject, rail, intent = "intent-6" }) {
     // An empty read is only proof of absence once it covers the validity end.
     // Short of that it is a read that has not finished looking, and the honest
     // label is the one that says so.
+    coverageType: typeof record?.lookupCoveredThrough,
     claimIsCovered: record?.lastCheckResult === "not_settled"
       ? record?.lookupCoveredThrough === "T-end"
       : record?.lookupCoveredThrough === null,
@@ -338,6 +339,7 @@ const judgeNotSettledNeedsCoverage = (o) =>
     ["it stays unresolved", o.third.status === 503],
     ["the record is there at all", o.recordPresent === true],
     ["the record carries the fields it is for", o.recordCarriesItsFields === true],
+    ["a coverage value is a chain time, not a coerced number", o.coverageType !== "number"],
     ["an absence claim carries coverage past the end", o.claimIsCovered === true],
     ["the paid work is not re-run", o.handlerRuns === 1],
     ["nothing is charged", o.charges === 0],
@@ -387,6 +389,7 @@ export const CASES = [
       "omits_the_coverage",
       "omits_the_coverage_key",
       "zeroes_the_coverage",
+      "sends_the_wrong_type",
       "omits_the_whole_record",
       "sends_an_empty_record",
     ],

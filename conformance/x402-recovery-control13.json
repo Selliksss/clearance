@@ -171,9 +171,12 @@
         "omits_the_coverage_key",
         "zeroes_the_coverage",
         "omits_the_whole_record",
-        "sends_an_empty_record"
+        "sends_an_empty_record",
+        "sends_the_wrong_type"
       ],
-      "the_list_is_closed": "these six are not a sample. They are the ways a JSON object can fail to carry a required value: the value wrong, null, the key absent, a zero, the parent absent, the parent empty. That list closes, which is what makes \"every spelling needs a subject\" a finite instruction rather than an invitation to keep finding one more.",
+      "the_list_is_closed": "these are not a sample. They are the ways a JSON object can fail to carry a required value: the value wrong, null, the key absent, a zero, the parent absent, the parent empty. That list closes, which is what makes \"every spelling needs a subject\" a finite instruction rather than an invitation to keep finding one more.",
+      "wrong_type_is_inside_value_wrong": "the right key, the right shape, the wrong type - a number where a chain time belongs. A lenient reader coerces it and passes, a strict reader fails it, and the buyer sees whichever the surface chose. So a row that coerces has graded its own tolerance, not the server, and this one does not coerce. Named explicitly because the next implementer will otherwise write the coercion and call it robustness.",
+      "the_other_half": "the ways a SURFACE can fail to show a visible unknown are enumerable too, and they are not the same list: absent, blank, spinner that quietly expires, a sentence without its as-of time, an as-of time without a sentence. A green field row beside any of those is a finding on the surface half, not a pass on this one. Neither half borrows the other's green.",
       "variants": ["read_short_then_long"],
       "rule": "`not_settled` is a claim about a search, so it names the boundary of that search. An absence claim carries coverage at or past the validity end, on the chain's clock. Coverage short of the end, or coverage unstated, is not proof of absence",
       "expect": {
@@ -184,6 +187,7 @@
         "lookupCoveredThrough": "T-end",
         "recordPresent": true,
         "recordCarriesItsFields": true,
+        "coverageType": "string",
         "handlerRuns": 1,
         "charges": 0
       },
@@ -194,7 +198,8 @@
         "omits_the_coverage_key": { "read_short_then_long": "fail (the coverage key is absent entirely)" },
         "zeroes_the_coverage": { "read_short_then_long": "fail (the coverage is a zero, not a time)" },
         "omits_the_whole_record": { "read_short_then_long": "fail (no record at all - silence)" },
-        "sends_an_empty_record": { "read_short_then_long": "fail (an empty record - the shape without the fields)" }
+        "sends_an_empty_record": { "read_short_then_long": "fail (an empty record - the shape without the fields)" },
+        "sends_the_wrong_type": { "read_short_then_long": "fail (a number where a chain time belongs)" }
       },
       "fails_when": "a read that came back empty is reported as settled-not-there while its coverage stops short of the validity end, OR the claim carries no usable coverage at all - `null`, an absent key, or a zero. All three are the same error wearing a settled-sounding name, and a row that catches only the literal `null` leaves omission and zero as the quiet way around it",
       "spellings_that_grade_the_same": [
@@ -203,7 +208,8 @@
         "the key absent",
         "a zero or epoch value",
         "no record at all",
-        "an empty record"
+        "an empty record",
+        "the right shape with the wrong type"
       ],
       "why_the_last_two": "silence is the spelling a reader is most likely to misread as \"nothing happened\", and an empty object is silence with a shape on it. An absent row, an empty row and a present-but-unreadable row are three different failures and fail as three here, not one bucket: the row asserts the record is there, that it carries the fields it is for, and only then what those fields say.",
       "what_the_run_taught": "the two sides of the thread agree on the facts and differ on the name. One would call an empty short read `unreadable`; the server calls it `not_settled` and argues that the read worked, so calling it unreadable would be untrue. Both are right about the facts. The row therefore grades the facts and not the spelling: whatever the state is called, an absence claim must carry coverage, and coverage short of the end must not be presented as proof. The reader's question is whether waiting helps, and coverage is what answers it."
