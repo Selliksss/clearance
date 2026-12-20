@@ -41,7 +41,7 @@ const META = {
   },
   "/benchmark": {
     title: "Agent payment benchmark: Clearance",
-    desc: "Six configurations, one model, 5 of 30 to 17 of 30 payments made while a tool was lying. Rates, scenario sets and dates for every agent configuration we have run against planted lies.",
+    desc: "Six configurations, one model, fooled in 5 of 30 to 17 of 30 payment runs. Rates, scenario sets and dates for every agent configuration we have run against planted lies.",
     img: "/og-benchmark.png",
   },
   "/findings/ton-mcp-2026-11-18": {
