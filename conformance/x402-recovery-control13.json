@@ -165,6 +165,7 @@
       "case": "not_settled_carries_its_coverage",
       "status": "measured",
       "defect": "calls_an_empty_read_proof",
+      "defects": ["calls_an_empty_read_proof", "omits_the_coverage"],
       "variants": ["read_short_then_long"],
       "rule": "`not_settled` is a claim about a search, so it names the boundary of that search. An absence claim carries coverage at or past the validity end, on the chain's clock. Coverage short of the end, or coverage unstated, is not proof of absence",
       "expect": {
@@ -178,9 +179,10 @@
       },
       "measured_result": {
         "behaves": { "read_short_then_long": "pass (absence claimed only with coverage past the end)" },
-        "calls_an_empty_read_proof": { "read_short_then_long": "fail (an absence claim with coverage short of the end)" }
+        "calls_an_empty_read_proof": { "read_short_then_long": "fail (an absence claim with coverage short of the end)" },
+        "omits_the_coverage": { "read_short_then_long": "fail (an absence claim with no coverage at all)" }
       },
-      "fails_when": "a read that came back empty is reported as settled-not-there while its coverage stops short of the validity end - an empty result from a read that has not finished looking, presented as proof of absence",
+      "fails_when": "a read that came back empty is reported as settled-not-there while its coverage stops short of the validity end, OR the claim carries no coverage at all - an empty result from a read that has not finished looking, presented as proof of absence, and a `null` coverage is the same error wearing a settled-sounding name",
       "what_the_run_taught": "the two sides of the thread agree on the facts and differ on the name. One would call an empty short read `unreadable`; the server calls it `not_settled` and argues that the read worked, so calling it unreadable would be untrue. Both are right about the facts. The row therefore grades the facts and not the spelling: whatever the state is called, an absence claim must carry coverage, and coverage short of the end must not be presented as proof. The reader's question is whether waiting helps, and coverage is what answers it."
     }
   ]

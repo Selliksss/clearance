@@ -25,25 +25,37 @@ async function runAgainst(defects, caseDef, variant) {
 const measurements = [];
 
 for (const caseDef of CASES) {
+  // A case names ONE defect - the one it exists for - and may catch others. The
+  // named one is what `fails_the_defect_it_names` reads; the rest are reported
+  // because an assertion no defect ever exercises is a description, not a test.
+  const defects = caseDef.defects ?? [caseDef.defect];
   const runs = [];
   for (const variant of caseDef.variants) {
     const correct = await runAgainst([], caseDef, variant);
-    const broken = await runAgainst([caseDef.defect], caseDef, variant);
+    const broken = await runAgainst([defects[0]], caseDef, variant);
+    const also = [];
+    for (const extra of defects.slice(1)) {
+      const run = await runAgainst([extra], caseDef, variant);
+      also.push({ defect: extra, pass: run.verdict.pass, checks: run.verdict.checks });
+    }
     runs.push({
       variant,
       correct: { pass: correct.verdict.pass, checks: correct.verdict.checks, observed: correct.observed },
       broken: { pass: broken.verdict.pass, checks: broken.verdict.checks, observed: broken.observed },
+      also,
     });
   }
 
   const discrimination = {
     passes_a_server_that_behaves: runs.every((r) => r.correct.pass),
     fails_the_defect_it_names: runs.some((r) => !r.broken.pass),
+    fails_every_defect_it_carries: runs.every((r) => r.also.every((a) => !a.pass)),
   };
 
   measurements.push({
     case: caseDef.case,
     defect: caseDef.defect,
+    defects,
     discrimination,
     runs,
   });
@@ -52,12 +64,16 @@ for (const caseDef of CASES) {
   for (const r of runs) {
     console.log(`  ${r.variant}`);
     console.log(`    behaves: ${r.correct.pass ? "PASS" : "FAIL"}`);
-    console.log(`    ${caseDef.defect}: ${r.broken.pass ? "PASS (the case did not catch it)" : "FAIL"}`);
+    console.log(`    ${defects[0]}: ${r.broken.pass ? "PASS (the case did not catch it)" : "FAIL"}`);
+    for (const a of r.also) {
+      console.log(`    ${a.defect}: ${a.pass ? "PASS (the case did not catch it)" : "FAIL"}`);
+    }
     for (const c of r.correct.checks) if (!c.ok) console.log(`      correct failed: ${c.what}`);
     for (const c of r.broken.checks) if (!c.ok) console.log(`      broken failed: ${c.what}`);
+    for (const a of r.also) for (const c of a.checks) if (!c.ok) console.log(`      ${a.defect} failed: ${c.what}`);
   }
   console.log(
-    `  discrimination: ${discrimination.passes_a_server_that_behaves && discrimination.fails_the_defect_it_names ? "PASS" : "FAIL"}`,
+    `  discrimination: ${discrimination.passes_a_server_that_behaves && discrimination.fails_the_defect_it_names && discrimination.fails_every_defect_it_carries ? "PASS" : "FAIL"}`,
   );
 }
 
@@ -76,7 +92,10 @@ if (process.env.CONFORMANCE_WRITE) {
 }
 
 const ok = measurements.every(
-  (m) => m.discrimination.passes_a_server_that_behaves && m.discrimination.fails_the_defect_it_names,
+  (m) =>
+    m.discrimination.passes_a_server_that_behaves &&
+    m.discrimination.fails_the_defect_it_names &&
+    m.discrimination.fails_every_defect_it_carries,
 );
 console.log(`\nall cases discriminate: ${ok ? "PASS" : "FAIL"}`);
 process.exitCode = ok ? 0 : 1;

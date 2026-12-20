@@ -143,7 +143,8 @@ read has covered the validity end; short of that it is a read that has not finis
 looking.
 
 **Measured.** Behaving: **pass** - absence is claimed only with coverage past the end.
-Calls an empty read proof: **fail** - the claim arrives with coverage short of the end.
+Two defects, both **fail**: coverage **short of the end**, and **no coverage at all** - a `null`
+coverage is the same error wearing a settled-sounding name.
 
 **What the run taught.** The two sides of the thread **agree on the facts and differ on
 the name.** One would call an empty short read `unreadable`; the server calls it
@@ -151,6 +152,12 @@ the name.** One would call an empty short read `unreadable`; the server calls it
 would be untrue. So the row grades the **facts**, not the spelling: whatever the state
 is called, an absence claim must carry coverage. **The reader's question is whether
 waiting helps, and coverage is what answers it.**
+
+**And the second defect was added after the first was measured.** The row already
+asserted that a `not_settled` carries coverage past the end - but no defect produced a
+missing one, so that half of the assertion had never failed anything. **An assertion no
+defect exercises is a description, not a test**, and the fix is a second broken subject
+rather than a stronger sentence.
 
 ---
 

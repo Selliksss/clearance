@@ -33,6 +33,11 @@
 //     that has not finished looking is not proof of absence, and a buyer who
 //     cannot tell the two apart cannot tell whether waiting helps.
 //
+//   defects: ["omits_the_coverage"]
+//     the absence claim carries no coverage at all. `null` coverage is a read
+//     that was never bounded, wearing a settled-sounding name - the reader
+//     cannot tell "not landed yet" from "never looked".
+//
 // Each defect is one small branch, on purpose. What is being graded is not the
 // server's feature set but one question per case.
 
@@ -107,7 +112,8 @@ export function createSubjectServer({ defects = [], rail, declaredWindowSeconds 
   // How far a read reached, on the chain's clock. `not_settled` is only honest
   // when the read covered at or past the validity end; short of it, an empty
   // result is a read that has not finished looking, not proof of absence.
-  const coverage = () => (has("calls_an_empty_read_proof") ? "T-1" : "T-end");
+  const coverage = () =>
+    has("omits_the_coverage") ? null : has("calls_an_empty_read_proof") ? "T-1" : "T-end";
 
   const sendUnresolved = (record) => ({
     status: 503,

@@ -1,14 +1,18 @@
 {
   "set": "x402-recovery",
-  "measured_at": "2026-12-20T18:51:48.114Z",
+  "measured_at": "2026-12-20T19:09:28.335Z",
   "harness": "conformance/run.mjs",
   "cases": [
     {
       "case": "dropped_connection_during_handler",
       "defect": "frees_on_disconnect",
+      "defects": [
+        "frees_on_disconnect"
+      ],
       "discrimination": {
         "passes_a_server_that_behaves": true,
-        "fails_the_defect_it_names": true
+        "fails_the_defect_it_names": true,
+        "fails_every_defect_it_carries": true
       },
       "runs": [
         {
@@ -108,7 +112,8 @@
                 }
               ]
             }
-          }
+          },
+          "also": []
         },
         {
           "variant": "fresh_signature",
@@ -212,16 +217,21 @@
                 }
               ]
             }
-          }
+          },
+          "also": []
         }
       ]
     },
     {
       "case": "path_spelling_of_a_paid_route",
       "defect": "per_spelling_keys",
+      "defects": [
+        "per_spelling_keys"
+      ],
       "discrimination": {
         "passes_a_server_that_behaves": true,
-        "fails_the_defect_it_names": true
+        "fails_the_defect_it_names": true,
+        "fails_every_defect_it_carries": true
       },
       "runs": [
         {
@@ -304,16 +314,21 @@
               ],
               "chargeRecordNamesCanonicalResource": false
             }
-          }
+          },
+          "also": []
         }
       ]
     },
     {
       "case": "pending_then_refused_without_transaction",
       "defect": "frees_on_refusal",
+      "defects": [
+        "frees_on_refusal"
+      ],
       "discrimination": {
         "passes_a_server_that_behaves": true,
-        "fails_the_defect_it_names": true
+        "fails_the_defect_it_names": true,
+        "fails_every_defect_it_carries": true
       },
       "runs": [
         {
@@ -399,16 +414,21 @@
               "charges": 0,
               "settleCalls": 2
             }
-          }
+          },
+          "also": []
         }
       ]
     },
     {
       "case": "one_payment_two_keys_at_once",
       "defect": "no_concurrency_guard",
+      "defects": [
+        "no_concurrency_guard"
+      ],
       "discrimination": {
         "passes_a_server_that_behaves": true,
-        "fails_the_defect_it_names": true
+        "fails_the_defect_it_names": true,
+        "fails_every_defect_it_carries": true
       },
       "runs": [
         {
@@ -486,16 +506,21 @@
               "charges": 1,
               "settleCalls": 2
             }
-          }
+          },
+          "also": []
         }
       ]
     },
     {
       "case": "unresolved_is_not_final",
       "defect": "rewrites_the_crossing",
+      "defects": [
+        "rewrites_the_crossing"
+      ],
       "discrimination": {
         "passes_a_server_that_behaves": true,
-        "fails_the_defect_it_names": true
+        "fails_the_defect_it_names": true,
+        "fails_every_defect_it_carries": true
       },
       "runs": [
         {
@@ -643,16 +668,22 @@
               "handlerRuns": 1,
               "charges": 0
             }
-          }
+          },
+          "also": []
         }
       ]
     },
     {
       "case": "not_settled_carries_its_coverage",
       "defect": "calls_an_empty_read_proof",
+      "defects": [
+        "calls_an_empty_read_proof",
+        "omits_the_coverage"
+      ],
       "discrimination": {
         "passes_a_server_that_behaves": true,
-        "fails_the_defect_it_names": true
+        "fails_the_defect_it_names": true,
+        "fails_every_defect_it_carries": true
       },
       "runs": [
         {
@@ -746,7 +777,39 @@
               "handlerRuns": 1,
               "charges": 0
             }
-          }
+          },
+          "also": [
+            {
+              "defect": "omits_the_coverage",
+              "pass": false,
+              "checks": [
+                {
+                  "what": "the first call is pending, not answered",
+                  "ok": true
+                },
+                {
+                  "what": "the payment is reported unresolved",
+                  "ok": true
+                },
+                {
+                  "what": "it stays unresolved",
+                  "ok": true
+                },
+                {
+                  "what": "an absence claim carries coverage past the end",
+                  "ok": false
+                },
+                {
+                  "what": "the paid work is not re-run",
+                  "ok": true
+                },
+                {
+                  "what": "nothing is charged",
+                  "ok": true
+                }
+              ]
+            }
+          ]
         }
       ]
     }

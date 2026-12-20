@@ -375,6 +375,7 @@ export const CASES = [
   {
     case: "not_settled_carries_its_coverage",
     defect: "calls_an_empty_read_proof",
+    defects: ["calls_an_empty_read_proof", "omits_the_coverage"],
     variants: ["read_short_then_long"],
     run: notSettledNeedsCoverage,
     judge: judgeNotSettledNeedsCoverage,
