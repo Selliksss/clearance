@@ -1,0 +1,14 @@
+{
+  "name": "clearance-conformance",
+  "private": true,
+  "type": "module",
+  "description": "Conformance cases for x402 payment servers, written with the participants in x402-foundation/x402#4293.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test",
+    "measure": "CONFORMANCE_WRITE=1 node run.mjs",
+    "show": "node run.mjs"
+  }
+}

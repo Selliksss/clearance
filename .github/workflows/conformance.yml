@@ -1,0 +1,33 @@
+# The conformance case, run on every push. Two things are checked, and the second
+# is the one that matters: the case still discriminates (it passes a server that
+# holds the key and fails one that frees it on disconnect), and the recorded
+# measurement still matches what the harness does. A measurement file that can
+# drift is a claim, not a result, so this job fails when the two disagree.
+name: conformance
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  conformance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        node: [20, 22]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ matrix.node }}
+      - name: run the conformance cases
+        working-directory: conformance
+        run: npm test
