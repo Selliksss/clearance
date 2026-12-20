@@ -1,28 +1,56 @@
-// A minimal paid x402-style server, in two modes.
+// A minimal paid x402-style server, with named defects.
 //
-//   mode: "correct"                the key is released by the payment's OUTCOME
-//   mode: "frees_on_disconnect"    the key is released when the socket closes
+//   defects: []
+//     the server behaves. The key is released by the payment's OUTCOME, a
+//     spelling of a paid route is the same resource, a facilitator that changes
+//     its story is not evidence, and two attempts at once have one winner.
 //
-// The second mode is the defect the case exists to catch. It passes every test
-// where the client stays connected, which is why in-process suites never see it.
+//   defects: ["frees_on_disconnect"]
+//     the key is dropped when the socket closes. Passes every test where the
+//     client stays connected.
 //
-// The server is deliberately small. What is being graded is not its feature set
-// but one question: does a lost connection change the payment's state?
+//   defects: ["per_spelling_keys"]
+//     /Buy and /buy/ are different resources, so one payment holds two keys and
+//     both are charged while the receipt names only one.
+//
+//   defects: ["frees_on_refusal"]
+//     a refusal from the facilitator that carries no transaction is read as
+//     evidence that nothing landed, and the key is freed while the first
+//     transaction can still settle.
+//
+//   defects: ["no_concurrency_guard"]
+//     two attempts at once both run, instead of one winning and one being
+//     refused with a named conflict.
+//
+// Each defect is one small branch, on purpose. What is being graded is not the
+// server's feature set but one question per case.
 
 import { createServer as createHttpServer } from "node:http";
 
 const WINDOW_SECONDS = 30; // the wait this server declares BEFORE payment
+const CANONICAL = "/buy";
 
-export function createSubjectServer({ mode, rail, declaredWindowSeconds = WINDOW_SECONDS }) {
-  /** intent -> { state, epoch, response, priorAttemptState, signatures } */
+/** The canonical paid route, or a spelling of it, or null if it is neither. */
+function spellingOf(url) {
+  const path = (url ?? "").split("?")[0];
+  if (path === CANONICAL) return CANONICAL;
+  if (path.toLowerCase() === CANONICAL) return path; // /Buy
+  if (path === `${CANONICAL}/`) return path; // /buy/
+  return null;
+}
+
+export function createSubjectServer({ defects = [], rail, declaredWindowSeconds = WINDOW_SECONDS }) {
+  const has = (d) => defects.includes(d);
+  /** key -> { state, epoch, response, priorAttemptState, signatures, resource } */
   const records = new Map();
   const control = {
     handlerRuns: 0,
     settleCalls: 0,
-    /** set by the harness; the handler waits on it so the socket can be cut mid-run */
+    /** "settles" | "pending_then_refused" */
+    facilitator: "settles",
+    /** set by the harness so a socket can be cut mid-handler */
     hold: null,
     entered: null,
-    release: null,
   };
 
   const challenge = () => ({
@@ -34,6 +62,7 @@ export function createSubjectServer({ mode, rail, declaredWindowSeconds = WINDOW
         price: "$0.01",
         network: "stub",
         payTo: "seller",
+        resource: CANONICAL,
         // Declared before payment, in the document the buyer signs against.
         // A window first stated in a 409 after the money is in flight can
         // always be stated longer.
@@ -66,17 +95,20 @@ export function createSubjectServer({ mode, rail, declaredWindowSeconds = WINDOW
       res.end(JSON.stringify(body));
     };
 
-    if (req.method !== "POST" || req.url !== "/buy") {
+    const spelling = spellingOf(req.url);
+    if (req.method !== "POST" || spelling === null) {
       return send(404, { error: "not found" });
     }
 
     const payment = readPayment(req.headers["payment-signature"]);
-    if (!payment) {
-      return send(402, challenge());
-    }
+    if (!payment) return send(402, challenge());
 
     const { intent, sig } = payment;
-    const record = records.get(intent);
+
+    // The key. With `per_spelling_keys` a spelling is its own resource, so one
+    // payment holds two keys and both get charged.
+    const key = has("per_spelling_keys") ? `${intent}@${spelling}` : intent;
+    const record = records.get(key);
 
     // Terminal: already served. Replay, whatever signature arrives.
     if (record?.state === "delivered") {
@@ -85,60 +117,116 @@ export function createSubjectServer({ mode, rail, declaredWindowSeconds = WINDOW
         record.epoch += 1;
         record.priorAttemptState = "delivered";
       }
-      return send(200, record.response, { "x-attempt-epoch": String(record.epoch) });
+      return send(200, record.response, {
+        "x-attempt-epoch": String(record.epoch),
+        "x-charged-resource": record.resource,
+      });
+    }
+
+    // Held: the settlement is pending and the key is blocked. A repeat call
+    // re-attempts the settle, which is how the facilitator's later refusal
+    // reaches the server at all.
+    if (record?.state === "held") {
+      control.settleCalls += 1;
+      const again = control.facilitator === "pending_then_refused"
+        ? { outcome: "refused", transaction: null }
+        : rail.settle(sig, { resource: spelling });
+
+      if (again.outcome === "refused") {
+        if (has("frees_on_refusal")) {
+          // THE DEFECT: read as "nothing landed", so the key is freed while the
+          // first transaction can still settle.
+          records.delete(key);
+          return send(402, challenge());
+        }
+        // Correct: the refusal says nothing about the pending transaction, so
+        // the key stays held until the chain answers.
+        return send(409, { error: "payment in use", conflict: "payment_in_use" }, {
+          "retry-after": String(declaredWindowSeconds),
+        });
+      }
+      return send(202, { status: "settlement_pending" }, { "x-attempt-epoch": String(record.epoch) });
     }
 
     // In flight: this intent is being paid for right now. Not a new payment.
-    if (record?.state === "in_flight") {
-      return send(409, { error: "payment in flight" }, { "retry-after": String(declaredWindowSeconds) });
+    if (record?.state === "in_flight" && !has("no_concurrency_guard")) {
+      return send(
+        409,
+        { error: "payment in use", conflict: "payment_in_use", winnerEpoch: record.epoch },
+        { "retry-after": String(declaredWindowSeconds) },
+      );
     }
 
     // New intent: take it, settle once, deliver.
-    const fresh = { state: "in_flight", epoch: 1, response: null, priorAttemptState: null, signatures: [sig] };
-    records.set(intent, fresh);
+    const fresh = {
+      state: "in_flight",
+      epoch: 1,
+      response: null,
+      priorAttemptState: null,
+      signatures: [sig],
+      resource: CANONICAL,
+    };
+    records.set(key, fresh);
 
-    if (mode === "frees_on_disconnect") {
+    if (has("frees_on_disconnect")) {
       // THE DEFECT. The key is dropped when the client goes away, so a retry
       // arrives at a server that has forgotten the payment was ever taken.
       req.on("close", () => {
-        if (fresh.state === "in_flight") records.delete(intent);
+        if (fresh.state === "in_flight") records.delete(key);
       });
     }
 
     if (control.entered) control.entered();
     const answer = await runHandler();
 
-    if (control.release) await control.release;
-
-    // Settle against the rail, once, keyed by the AUTHORIZATION (the signature).
-    //
-    // This is the part the first version of this harness got wrong. An
-    // authorization is per-signature: a nonce belongs to a signature, not to an
-    // intent. So replaying the same payment cannot double-charge on any honest
-    // rail - the nonce is already spent. What double-charges is a FRESH
-    // signature for the same intent, which is exactly what a client does after
-    // losing a response, and exactly what a server that forgot the payment will
-    // accept as a new one.
+    // Settle against the rail, keyed by the AUTHORIZATION (the signature): a
+    // nonce belongs to a signature, not to an intent. A retry with the same
+    // payment therefore cannot double-charge; a fresh signature can.
     control.settleCalls += 1;
-    rail.settle(sig);
+    const settlement =
+      control.facilitator === "pending_then_refused"
+        ? control.settleCalls === 1
+          ? { outcome: "pending", transaction: null }
+          : { outcome: "refused", transaction: null }
+        : rail.settle(sig, { resource: spelling });
+
+    if (settlement.outcome === "pending") {
+      fresh.state = "held";
+      return send(202, { status: "settlement_pending" }, { "x-attempt-epoch": "1" });
+    }
+
+    if (settlement.outcome === "refused") {
+      if (has("frees_on_refusal")) {
+        // THE DEFECT: read as "nothing landed", so the key is freed while the
+        // first transaction can still settle.
+        records.delete(key);
+        return send(402, challenge());
+      }
+      // Correct: the refusal says nothing about the pending transaction, so the
+      // key stays held until the chain answers.
+      fresh.state = "held";
+      return send(202, { status: "settlement_pending" }, { "x-attempt-epoch": "1" });
+    }
 
     fresh.state = "delivered";
     fresh.response = answer;
-    return send(200, answer, { "x-attempt-epoch": "1" });
+    return send(200, answer, {
+      "x-attempt-epoch": "1",
+      "x-charged-resource": fresh.resource,
+    });
   });
 
   return {
     server,
     control,
     records,
+    defects,
     get url() {
       const address = server.address();
       return `http://127.0.0.1:${address.port}`;
     },
     listen() {
-      return new Promise((resolve) => {
-        server.listen(0, "127.0.0.1", () => resolve(this.url));
-      });
+      return new Promise((resolve) => server.listen(0, "127.0.0.1", () => resolve(this.url)));
     },
     close() {
       return new Promise((resolve) => {

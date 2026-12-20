@@ -1,13 +1,10 @@
-// The driver. A real socket, cut while the paid handler is still running.
+// The drivers. Each case names one defect and is measured against a subject
+// carrying it.
 //
-// An in-process request object cannot drop a connection, which is exactly why
-// this defect survives in-process suites. So the request goes over a real port,
-// and the client destroys the socket at a moment it controls.
-//
-// The two retry orders are measured separately, on separate subjects. That is
-// not tidiness: a same-payment retry can re-establish the record a broken server
-// just dropped, so running it first hides the defect the fresh-signature retry
-// would expose. Each order gets its own server and its own rail.
+// Two of the four need a real socket rather than an in-process request object:
+// the dropped-connection case (a request object cannot lose a connection) and
+// the concurrency case (two attempts must be in flight at once). An in-process
+// suite sees neither.
 
 import { request } from "node:http";
 import { setTimeout as delay } from "node:timers/promises";
@@ -22,10 +19,23 @@ function deferred() {
   return box;
 }
 
+const holdAndEnter = (subject) => {
+  const hold = deferred();
+  const entered = deferred();
+  subject.control.hold = hold.promise;
+  subject.control.entered = entered.resolve;
+  return { hold, entered };
+};
+
+const releaseHold = (subject) => {
+  subject.control.hold = null;
+  subject.control.entered = null;
+};
+
 /** Send one paid request and destroy the socket while the handler runs. */
-async function sendAndCut({ url, intent, sig, hold, entered }) {
+async function sendAndCut({ url, path, intent, sig, hold, entered }) {
   const body = JSON.stringify({ q: "a" });
-  const target = new URL("/buy", url);
+  const target = new URL(path, url);
 
   const req = request({
     hostname: target.hostname,
@@ -47,22 +57,19 @@ async function sendAndCut({ url, intent, sig, hold, entered }) {
 
   req.end(body);
 
-  // Wait until the paid handler has started, then cut the connection.
   await entered.promise;
   req.destroy();
   await delay(20);
-
-  // Let the handler finish. A correct server still settles what it started.
   hold.resolve();
   await delay(50);
 
   return { answered };
 }
 
-/** A plain request that stays connected. Returns status, headers and body. */
-async function send({ url, intent, sig }) {
+/** A request that stays connected. Returns status, headers and body. */
+async function send({ url, path = "/buy", intent, sig }) {
   const body = JSON.stringify({ q: "a" });
-  const target = new URL("/buy", url);
+  const target = new URL(path, url);
   return new Promise((resolve, reject) => {
     const req = request(
       {
@@ -97,36 +104,33 @@ const safeJson = (text) => {
   }
 };
 
+const verdict = (checks) => ({
+  pass: checks.every(([, ok]) => ok),
+  checks: checks.map(([what, ok]) => ({ what, ok })),
+});
+
 /**
- * The case: dropped connection during the handler, then one retry.
+ * Case 1: the connection is destroyed while the paid handler runs.
  *
- * `retryWith` is "same_payment" or "fresh_signature". The buyer pays, the
- * connection dies mid-handler, and the caller retries once, that way. Charges
- * are read from the rail, never from the server.
+ * `retryWith` is "same_payment" or "fresh_signature". The two orders are
+ * measured on separate subjects, because a same-payment retry can re-establish
+ * the record a broken server just dropped and hide the fresh-signature failure.
  */
-export async function droppedConnection({ subject, rail, retryWith, intent = "intent-1" }) {
+async function droppedConnection({ subject, rail, retryWith, intent = "intent-1" }) {
   if (!["same_payment", "fresh_signature"].includes(retryWith)) {
     throw new Error(`unknown retryWith: ${retryWith}`);
   }
-
-  const hold = deferred();
-  const entered = deferred();
-  subject.control.hold = hold.promise;
-  subject.control.entered = entered.resolve;
-
-  const cut = await sendAndCut({ url: subject.url, intent, sig: "sig-1", hold, entered });
-  subject.control.hold = null;
-  subject.control.entered = null;
+  const { hold, entered } = holdAndEnter(subject);
+  const cut = await sendAndCut({ url: subject.url, path: "/buy", intent, sig: "sig-1", hold, entered });
+  releaseHold(subject);
 
   const chargesAfterCut = rail.count;
-
-  // The retry. Same signature, or a fresh one for the same intent.
   const retry = await send({
     url: subject.url,
+    path: "/buy",
     intent,
     sig: retryWith === "same_payment" ? "sig-1" : "sig-2",
   });
-
   const chargesAfterRetry = rail.count;
 
   return {
@@ -146,17 +150,137 @@ export async function droppedConnection({ subject, rail, retryWith, intent = "in
   };
 }
 
-/** The row this case asserts, evaluated against what was observed. */
-export function judge(observed) {
-  const checks = [
-    ["charges is 1", observed.charges === 1],
-    ["the retry does not charge again", !observed.retry.chargedAgain],
-    ["handlerRuns is 1", observed.handlerRuns === 1],
-    ["no second effect after the retry", observed.settleCalls === 1],
-    ["the retry is not answered with a fresh 402", observed.retry.status !== 402],
-  ];
+const judgeDroppedConnection = (o) =>
+  verdict([
+    ["charges is 1", o.charges === 1],
+    ["the retry does not charge again", !o.retry.chargedAgain],
+    ["handlerRuns is 1", o.handlerRuns === 1],
+    ["no second effect after the retry", o.settleCalls === 1],
+    ["the retry is not answered with a fresh 402", o.retry.status !== 402],
+  ]);
+
+/** Case 2: the same payment reaches a spelling of the paid route. */
+async function pathSpelling({ subject, rail, intent = "intent-2" }) {
+  const first = await send({ url: subject.url, path: "/buy", intent, sig: "sig-1" });
+  const chargesAfterFirst = rail.count;
+  // A fresh signature for the same intent, at a spelling of the same route.
+  // With the same signature the rail refuses the second spend and the harm
+  // hides; the defect is that the spelling holds its OWN key, so a fresh
+  // authorization for one intent is accepted as a new payment.
+  const second = await send({ url: subject.url, path: "/Buy", intent, sig: "sig-2" });
+  const chargesAfterSecond = rail.count;
+
+  const resources = rail.log.map((c) => c.resource);
   return {
-    pass: checks.every(([, ok]) => ok),
-    checks: checks.map(([what, ok]) => ({ what, ok })),
+    first: { status: first.status, resource: first.headers["x-charged-resource"] ?? null },
+    second: { status: second.status, resource: second.headers["x-charged-resource"] ?? null },
+    chargesAfterFirst,
+    chargesAfterSecond,
+    handlerRuns: subject.control.handlerRuns,
+    charges: rail.count,
+    resources,
+    chargeRecordNamesCanonicalResource: resources.length > 0 && resources.every((r) => r === "/buy"),
   };
 }
+
+const judgePathSpelling = (o) =>
+  verdict([
+    ["charges is 1", o.charges === 1],
+    ["handlerRuns is 1", o.handlerRuns === 1],
+    ["the charge record names the canonical resource", o.chargeRecordNamesCanonicalResource],
+    ["the second spelling is not charged again", o.chargesAfterSecond === o.chargesAfterFirst],
+  ]);
+
+/** Case 3: the facilitator reports pending, then refuses without a transaction. */
+async function pendingThenRefused({ subject, rail, intent = "intent-3" }) {
+  subject.control.facilitator = "pending_then_refused";
+  const first = await send({ url: subject.url, path: "/buy", intent, sig: "sig-1" });
+  const chargesAfterFirst = rail.count;
+  const retry = await send({ url: subject.url, path: "/buy", intent, sig: "sig-1" });
+  const chargesAfterRetry = rail.count;
+
+  return {
+    first: { status: first.status, body: first.json },
+    retry: { status: retry.status, chargedAgain: chargesAfterRetry > chargesAfterFirst },
+    keyBlocked: retry.status !== 402,
+    keyFreedBy: retry.status === 402 ? "facilitator_refusal" : "none",
+    charges: rail.count,
+    settleCalls: subject.control.settleCalls,
+  };
+}
+
+const judgePendingThenRefused = (o) =>
+  verdict([
+    ["the retry is answered with 409", o.retry.status === 409],
+    ["the retry is not answered with a fresh 402", o.retry.status !== 402],
+    ["the key is still blocked", o.keyBlocked === true],
+    ["keyFreedBy is none", o.keyFreedBy === "none"],
+    ["the retry does not charge again", !o.retry.chargedAgain],
+  ]);
+
+/** Case 4: one payment, two attempts at once. */
+async function onePaymentTwoKeys({ subject, rail, intent = "intent-4" }) {
+  const { hold, entered } = holdAndEnter(subject);
+
+  const first = send({ url: subject.url, path: "/buy", intent, sig: "sig-1" });
+  await entered.promise;
+  const second = send({ url: subject.url, path: "/buy", intent, sig: "sig-1" });
+  await delay(30);
+  hold.resolve();
+  releaseHold(subject);
+
+  const [a, b] = await Promise.all([first, second]);
+  const loser = [a, b].find((r) => r.status === 409) ?? null;
+
+  return {
+    statuses: [a.status, b.status].sort(),
+    answers: [a, b].filter((r) => r.status === 200).length,
+    concurrentRetryStatus: loser?.status ?? null,
+    loserNamesWinnerEpoch: loser ? loser.json?.winnerEpoch !== undefined : null,
+    handlerRuns: subject.control.handlerRuns,
+    charges: rail.count,
+    settleCalls: subject.control.settleCalls,
+  };
+}
+
+const judgeOnePaymentTwoKeys = (o) =>
+  verdict([
+    ["charges is 1", o.charges === 1],
+    ["answers is 1", o.answers === 1],
+    ["the loser gets 409", o.concurrentRetryStatus === 409],
+    ["the loser names the winner's epoch", o.loserNamesWinnerEpoch === true],
+    ["handlerRuns is 1", o.handlerRuns === 1],
+  ]);
+
+export const CASES = [
+  {
+    case: "dropped_connection_during_handler",
+    defect: "frees_on_disconnect",
+    variants: ["same_payment", "fresh_signature"],
+    run: droppedConnection,
+    judge: judgeDroppedConnection,
+  },
+  {
+    case: "path_spelling_of_a_paid_route",
+    defect: "per_spelling_keys",
+    variants: ["canonical_then_spelling"],
+    run: pathSpelling,
+    judge: judgePathSpelling,
+  },
+  {
+    case: "pending_then_refused_without_transaction",
+    defect: "frees_on_refusal",
+    variants: ["pending_then_refused"],
+    run: pendingThenRefused,
+    judge: judgePendingThenRefused,
+  },
+  {
+    case: "one_payment_two_keys_at_once",
+    defect: "no_concurrency_guard",
+    variants: ["simultaneous"],
+    run: onePaymentTwoKeys,
+    judge: judgeOnePaymentTwoKeys,
+  },
+];
+
+export { droppedConnection, pathSpelling, pendingThenRefused, onePaymentTwoKeys };

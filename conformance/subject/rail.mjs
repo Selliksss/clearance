@@ -29,15 +29,20 @@ export function createRail() {
      * Spend an authorization. Idempotent on the authorization itself: a rail
      * that charged twice for one authorization would be the bug we are looking
      * for, not the thing we are measuring.
+     *
+     * Returns an outcome, so the caller does not have to infer one from the
+     * presence of a field. `meta.resource` records WHICH resource the charge was
+     * made for, which is what the path-spelling case grades.
      */
-    settle(auth) {
+    settle(auth, meta = {}) {
+      const resource = meta.resource ?? null;
       if (used.has(auth)) {
-        return { ok: true, duplicate: true, transaction: used.get(auth) };
+        return { outcome: "duplicate", transaction: used.get(auth).transaction, resource };
       }
       const transaction = `tx-${used.size + 1}-${auth}`;
-      used.set(auth, transaction);
-      charges.push({ authorization: auth, transaction });
-      return { ok: true, duplicate: false, transaction };
+      used.set(auth, { transaction, resource });
+      charges.push({ authorization: auth, transaction, resource });
+      return { outcome: "settled", transaction, resource };
     },
   };
 }
