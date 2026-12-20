@@ -43,10 +43,16 @@
 //     catches only the literal `null` leaves both as the quiet way around it,
 //     and a server that omits the field is not better than one that prints it.
 //
-//   defects: ["omits_the_whole_record"]
-//     the 503 carries no record at all. Silence is the failure a reader is most
-//     likely to misread as "nothing happened", and every spelling a server can
-//     hide behind needs a subject that actually hides there.
+//   defects: ["omits_the_whole_record", "sends_an_empty_record"]
+//     the 503 carries no record at all, and then a record with nothing in it.
+//     Silence is the failure a reader is most likely to misread as "nothing
+//     happened", and an empty object is the same failure with a shape on it.
+//
+// The six defect names above are not a sample. They are the ways a JSON object
+// can fail to carry a required value: the value wrong, null, the key absent, a
+// zero, the parent absent, the parent empty. That list closes, which is what
+// makes "every spelling needs a subject" a finite instruction rather than an
+// invitation to keep finding one more.
 //
 // Each defect is one small branch, on purpose. What is being graded is not the
 // server's feature set but one question per case.
@@ -147,6 +153,7 @@ export function createSubjectServer({ defects = [], rail, declaredWindowSeconds 
     // same failure: a UI showing no status reads as "nothing happened", and a
     // buyer who reads silence as proof pays again.
     if (has("omits_the_whole_record")) return { status: 503, body: { code: "payment_unresolved" } };
+    if (has("sends_an_empty_record")) return { status: 503, body: { code: "payment_unresolved", unresolved: {} } };
     return { status: 503, body: { code: "payment_unresolved", unresolved } };
   };
 

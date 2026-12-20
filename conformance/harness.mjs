@@ -313,7 +313,11 @@ async function notSettledNeedsCoverage({ subject, rail, intent = "intent-6" }) {
     first: { status: first.status },
     second: { status: second.status },
     third: { status: third.status },
+    // Three different failures, and they should fail as three: an absent row,
+    // an empty row, and a present-but-unreadable row are not one bucket.
     recordPresent: record !== null,
+    recordCarriesItsFields:
+      record !== null && "lastCheckResult" in record && "lookupCoveredThrough" in record,
     lastCheckResult: record?.lastCheckResult ?? null,
     lookupCoveredThrough: record?.lookupCoveredThrough ?? null,
     // An empty read is only proof of absence once it covers the validity end.
@@ -333,6 +337,7 @@ const judgeNotSettledNeedsCoverage = (o) =>
     ["the payment is reported unresolved", o.second.status === 503],
     ["it stays unresolved", o.third.status === 503],
     ["the record is there at all", o.recordPresent === true],
+    ["the record carries the fields it is for", o.recordCarriesItsFields === true],
     ["an absence claim carries coverage past the end", o.claimIsCovered === true],
     ["the paid work is not re-run", o.handlerRuns === 1],
     ["nothing is charged", o.charges === 0],
@@ -383,6 +388,7 @@ export const CASES = [
       "omits_the_coverage_key",
       "zeroes_the_coverage",
       "omits_the_whole_record",
+      "sends_an_empty_record",
     ],
     variants: ["read_short_then_long"],
     run: notSettledNeedsCoverage,
