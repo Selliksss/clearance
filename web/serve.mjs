@@ -70,7 +70,7 @@ const META = {
   },
   "/hn": {
     title: "Clearance | A crash test for AI payments",
-    desc: "Explore a double payment, test a prompt in a NEAR sandbox and inspect the records behind 3,084 runs.",
+    desc: "Explore a double payment, test a prompt with test tokens and inspect the records behind 3,084 runs.",
   },
   "/test": {
     title: "Test your agent: Clearance",
@@ -123,6 +123,10 @@ function withMeta(html, route) {
     out = out
       .replace(/(<meta property="og:image" content=")[^"]*(")/, (all, a, b) => a + img + b)
       .replace(/(<meta name="twitter:image" content=")[^"]*(")/, (all, a, b) => a + img + b);
+  }
+  if (route === "/hn") {
+    out = out.replace(/<main id="app" tabindex="-1">[\s\S]*?<\/main>/,
+      `<main id="app" tabindex="-1"><div class="inner"><h1>One invoice. Two payments.</h1><p>${desc}</p><p>Enable JavaScript for the interactive test or <a href="https://huggingface.co/datasets/Selliks/clearance-tool-lie-payment-runs">browse the dataset</a>.</p></div></main>`);
   }
   return out;
 }
