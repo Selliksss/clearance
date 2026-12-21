@@ -462,3 +462,61 @@ table.bench .bar i { display: block; height: 100%; background: var(--loss); }
 .report-preview dd { margin: 4px 0 0; font-size: 22px; font-weight: 700; }
 .report-preview .actions, .offer .actions { gap: 14px; }
 .offer .btn.small { white-space: normal; text-align: center; }
+
+/* Interactive introduction for Show HN */
+.hn { max-width: 1240px; }
+.hn .topbar { margin-bottom: 0; }
+.hn-hero, .hn-grid { display: grid; grid-template-columns: minmax(0, .97fr) minmax(0,1.03fr); gap: clamp(32px,6vw,92px); padding: clamp(56px,7vw,100px) 0; align-items: center; }
+.hn-grid { border-top: 1px solid var(--surface-2); align-items: start; scroll-margin-top: 0; }
+.hn-label { font: 600 13px/1.5 var(--mono); letter-spacing: .085em; text-transform: uppercase; color: var(--accent-text); margin-bottom: 22px; }
+.hn h1 { font-size: clamp(45px,5.5vw,76px); line-height: 1.03; letter-spacing: -.05em; }
+.hn h1 span { color: #ff7180; }
+.hn h2 { font-size: clamp(34px,3.8vw,52px); letter-spacing: -.04em; line-height: 1.08; }
+.hn h3 { font-size: 25px; line-height: 1.2; }
+.hn p { margin: 20px 0; color: var(--muted); line-height: 1.55; max-width: 52ch; }
+.hn small, .hn-help { display: block; font-size: 16px; margin-top: 18px; color: var(--muted); }
+.hn-help { color: var(--accent-text); }
+.hn-hero .actions { margin-top: 30px; gap: 20px; font-size: 16px; }
+.hn-slip { color: var(--bg); background: #e4effa; padding: clamp(20px,2.4vw,36px); border-radius: 12px; position: relative; }
+.hn-slip::after { content: ""; position: absolute; inset: auto 0 -7px; height: 9px; background: radial-gradient(circle at 50% 100%,transparent 6px,#e4effa 6.5px) 0 0/18px 9px; left: 10px; right: 10px; }
+.hn-cap,.hn-tabs,.hn-totals { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.hn-cap { font-size: 15px; flex-wrap: wrap; }
+.hn-cap b { font-size: 21px; letter-spacing: -.03em; }
+.hn-cap span { font: 14px var(--mono); }
+.hn-tabs { margin: 26px 0; gap: 4px; background: #c9daec; padding: 4px; border-radius: 8px; }
+.hn-tabs button { border: 0; flex: 1; background: none; color: #173563; font: 600 14px/1.25 var(--font); padding: 11px 3px; cursor: pointer; border-radius: 6px; align-self: stretch; }
+.hn-tabs button:nth-child(2) { flex: 1.35; }
+.hn-tabs button[aria-pressed=true] { background: var(--bg-2); color: white; }
+.hn-tabs button:hover:not([aria-pressed=true]) { background: #f0f7ff; }
+.hn-reading { margin-bottom: 20px; border-bottom: 1px dashed #7f9bb5; min-height: 242px; }
+.hn-totals { align-items: start; margin-bottom: 26px; font-size: 15px; color: #405573; }
+.hn-totals div:last-child { text-align: right; }
+.hn-totals b { display: block; color: var(--bg); font-size: clamp(26px,3vw,40px); line-height: 1.25; letter-spacing: -.05em; }
+.hn-totals div:last-child b { color: #ad233d; }
+.hn-slip p { color: #314767; margin: 6px 0 24px; font-size: 17px; }
+.hn .testform { min-width: 0; grid-template-columns: minmax(0,1fr); }
+.hn .testform textarea { min-height: 145px; height: 165px; }
+.hn .testform .note { margin: 0; font-size: 14px; }
+.hn-chart a { display: grid; grid-template-columns: 1fr auto; text-decoration: none; gap: 6px 10px; font-size: 16px; margin-bottom: 16px; }
+.hn-chart a:hover span { text-decoration: underline; }
+.hn-chart meter { grid-column: 1/-1; width: 100%; height: 10px; appearance: none; border: 0; background: var(--surface); }
+.hn-chart meter::-webkit-meter-bar { border: none; background: var(--surface); border-radius: 0; }
+.hn-chart meter::-webkit-meter-optimum-value { background: var(--loss); }
+.hn-chart meter::-moz-meter-bar { background: var(--loss); }
+.hn footer { border-top: 1px solid var(--surface-2); padding: 50px 0; display: flex; flex-wrap: wrap; gap: 24px; justify-content: space-between; align-items: center; }
+.hn footer p { font-size: 16px; margin: 8px 0; }
+@media(max-width: 850px) {
+  .hn-hero,.hn-grid { grid-template-columns: minmax(0,1fr); padding: 44px 0; gap: 28px; }
+  .hn h1 { font-size: clamp(36px,10.8vw,66px); }
+  .hn-label { font-size: 11px; margin-bottom: 14px; }
+  .hn .actions { gap: 16px; font-size: 15px; }
+  .hn-hero .btn { padding: 15px; font-size: 16px; }
+  .hn .formrow { gap: 10px; }
+  .hn-reading { min-height: 0; }
+  .hn-tabs button { font-size: 13px; }
+  .hn-slip p { font-size: 16px; }
+  .hn-cap { font-size: 14px; }
+}
+.hn .testform .sample { justify-self: start; padding: 5px 0; }
+.hn .testform textarea { font-size: 16px; }
+.hn .testform .formrow:not(.submit) { justify-content: flex-end; }

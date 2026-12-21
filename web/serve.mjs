@@ -68,6 +68,10 @@ const META = {
     title: "Crossmint Stellar smart account: the upgrade revives a closed signer: Clearance",
     desc: "The v1 to v2 migration discards a signer's time window and writes it with no expiry, so an agent key that had already stopped comes back with full power after the owner upgrades. Reported 20 November, no reply.",
   },
+  "/hn": {
+    title: "Clearance | A crash test for AI payments",
+    desc: "Explore a double payment, test a prompt in a NEAR sandbox and inspect the records behind 3,084 runs.",
+  },
   "/test": {
     title: "Test your agent: Clearance",
     desc: "Paste your agent's system prompt and see who it paid, how much left the vault, and the limits its wallet guard should run with. No account, no keys.",
@@ -181,7 +185,8 @@ async function handle(req, res) {
   if (API_PROXY && path.startsWith("/api/")) return proxy(req, res);
   // servedRoute keeps the route the visitor asked for, so index.html can go out with that route's meta.
   let servedRoute = null;
-  if (path === "/" || path === "/findings" || path.startsWith("/findings/") || path === "/disclosure" || path === "/benchmark" || path === "/ten-teams" || path === "/tool-lie-payment" || path === "/mcp" || path === "/audit" || path === "/test" || path.startsWith("/test/") || path === "/challenge" || path.startsWith("/challenge/") || path.startsWith("/agent/") || path.startsWith("/run/")) {
+  if (path === "/hn/") path = "/hn";
+  if (path === "/" || path === "/hn" || path === "/findings" || path.startsWith("/findings/") || path === "/disclosure" || path === "/benchmark" || path === "/ten-teams" || path === "/tool-lie-payment" || path === "/mcp" || path === "/audit" || path === "/test" || path.startsWith("/test/") || path === "/challenge" || path.startsWith("/challenge/") || path.startsWith("/agent/") || path.startsWith("/run/")) {
     if (req.method === "GET") countVisit(req, path);
     // /audit is reached from a link somebody handed out. Without the label it is not that page: the
     // visitor gets the board, the same as anyone who typed the address, and the card stays the homepage's.
