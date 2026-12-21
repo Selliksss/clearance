@@ -142,29 +142,39 @@ the payment is not there. The caller retries. An empty result is only proof once
 read has covered the validity end; short of that it is a read that has not finished
 looking.
 
-**Measured.** Behaving: **pass**, in two variants - a read that covers the end, and a read that goes
-**past** it. **Seven defects, all fail:** coverage **short of the end**, **`null`**, **the key absent**, a
-**zero** in it, **the right shape with the wrong type**, **no record at all**, and **an empty
-record**. The row asserts **the record is there**, then **that it carries the fields it is for**,
-then **that a coverage value is a chain time rather than a coerced number**, and only then **what
-it says** - so an absent row, an empty row and a present-but-unreadable row fail as three, not as
-one bucket.
+**Measured.** Behaving: **pass**, in three variants - a read that stops **short** of the end with the key
+still held, a read that reaches it, and a read that goes **past** it. **Seven defects, all fail:** the
+**release** - a key handed back and a second payment invited while the search is still short - and six
+ways for the record not to carry a coverage value: **`null`**, **the key absent**, a **zero**, **the right
+shape with the wrong type**, **no record at all**, and **an empty record**. The row asserts **the record is
+there**, then **that it carries the fields it is for**, then **that a coverage value is a chain time
+rather than a coerced number**, then **that the coverage is a value the row can place**, and only then
+**what the server does while it is short** - so an absent row, an empty row and a present-but-unreadable
+row fail as three, not as one bucket.
 
-**At or past, and the row has to mean it.** The rule says coverage **at or past** the validity end.
-The first version of the row compared the value to the end itself, which on a real chain fails every
-honest server: a server that reads the chain after the window has closed reports a time **past** the
-end, and that is stronger evidence of absence, not weaker. So the row compares a symbolic offset from
-the end and accepts anything at or above zero, and a second variant exists to be the server that
-behaves while reporting more than the end. Without it the row's own "or past" half had no subject -
-and an assertion no subject exercises is a description, not a test.
+**The row grades the reader's question, not the label.** Two earlier versions of this row got the same
+thing wrong, in opposite directions, and both are worth keeping on the record. The first compared
+coverage to the end itself, so a server that read the chain after the window had closed - which is most
+of them - failed for reporting **more** than the end. The second required coverage **at or past** the end
+for any `not_settled`, which fails the server this set grades every single time: that server says
+`not_settled` precisely while coverage is still **short**, meaning "not there yet, it can still land",
+and releases the key only once coverage reaches the end, after which the next call gets a `402`.
+
+Short coverage is not a defect. It is what an honest server reports while the indexer is still catching
+up, and the coverage - not the label - is what tells the reader whether waiting helps. So the row asks
+what the reader needs to know: is the coverage a value the row can place, and while it sits short of the
+end, is the key still held? A key released to invite a second payment while the first can still land is
+the harm this case is for, and it is now the only thing the seventh subject has to do to fail.
 
 **And the list closes.** These are not a sample, and they are not seven independent ways either.
-**Six slots, seven subjects:** a value **present and wrong** (a value short of the end, a zero), a
-value **present and of the wrong type**, a value **`null`**, the **key absent**, the **parent
+**Six slots on the record axis:** a value **present and wrong** (a zero, and a string the row cannot
+place), a value **present and of the wrong type**, a value **`null`**, the **key absent**, the **parent
 absent**, the **parent present and empty**. Those six are **the ways a JSON object can fail to
 carry a required value**, and that is what makes "every spelling needs a subject" a finite
-instruction rather than an invitation to keep finding one more. **The count of subjects is not the
-count of ways** - and a file that lets the two drift is a file whose closure argument has stopped
+instruction rather than an invitation to keep finding one more. **The seventh subject is not a seventh
+way for a record to fail:** `calls_an_empty_read_proof` returns a well-formed record and releases the
+key beside it, so what fails is the **action**, not the record. **Two axes, and the count of subjects is
+not the count of ways** - and a file that lets the two drift is a file whose closure argument has stopped
 working.
 
 **Wrong type sits inside the value being wrong, and it is named separately because of what a reader

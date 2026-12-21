@@ -1,6 +1,6 @@
 {
   "set": "x402-recovery",
-  "measured_at": "2026-12-21T01:11:27.241Z",
+  "measured_at": "2026-12-21T12:51:41.874Z",
   "harness": "conformance/run.mjs",
   "cases": [
     {
@@ -692,7 +692,7 @@
       },
       "runs": [
         {
-          "variant": "read_short_then_long",
+          "variant": "read_short_and_hold",
           "correct": {
             "pass": true,
             "checks": [
@@ -721,7 +721,11 @@
                 "ok": true
               },
               {
-                "what": "an absence claim carries coverage at or past the end",
+                "what": "the coverage is a value, not an absence of one",
+                "ok": true
+              },
+              {
+                "what": "a search that is still open does not invite a second payment",
                 "ok": true
               },
               {
@@ -746,9 +750,10 @@
               "recordPresent": true,
               "recordCarriesItsFields": true,
               "lastCheckResult": "not_settled",
-              "lookupCoveredThrough": "T-end",
+              "lookupCoveredThrough": "T-1",
               "coverageType": "string",
-              "claimIsCovered": true,
+              "coverageOffset": -1,
+              "freshSignatureStatus": 503,
               "handlerRuns": 1,
               "charges": 0
             }
@@ -781,7 +786,11 @@
                 "ok": true
               },
               {
-                "what": "an absence claim carries coverage at or past the end",
+                "what": "the coverage is a value, not an absence of one",
+                "ok": true
+              },
+              {
+                "what": "a search that is still open does not invite a second payment",
                 "ok": false
               },
               {
@@ -808,7 +817,8 @@
               "lastCheckResult": "not_settled",
               "lookupCoveredThrough": "T-1",
               "coverageType": "string",
-              "claimIsCovered": false,
+              "coverageOffset": -1,
+              "freshSignatureStatus": 402,
               "handlerRuns": 1,
               "charges": 0
             }
@@ -843,8 +853,12 @@
                   "ok": true
                 },
                 {
-                  "what": "an absence claim carries coverage at or past the end",
+                  "what": "the coverage is a value, not an absence of one",
                   "ok": false
+                },
+                {
+                  "what": "a search that is still open does not invite a second payment",
+                  "ok": true
                 },
                 {
                   "what": "the paid work is not re-run",
@@ -885,8 +899,12 @@
                   "ok": true
                 },
                 {
-                  "what": "an absence claim carries coverage at or past the end",
+                  "what": "the coverage is a value, not an absence of one",
                   "ok": false
+                },
+                {
+                  "what": "a search that is still open does not invite a second payment",
+                  "ok": true
                 },
                 {
                   "what": "the paid work is not re-run",
@@ -927,8 +945,12 @@
                   "ok": true
                 },
                 {
-                  "what": "an absence claim carries coverage at or past the end",
+                  "what": "the coverage is a value, not an absence of one",
                   "ok": false
+                },
+                {
+                  "what": "a search that is still open does not invite a second payment",
+                  "ok": true
                 },
                 {
                   "what": "the paid work is not re-run",
@@ -969,8 +991,12 @@
                   "ok": false
                 },
                 {
-                  "what": "an absence claim carries coverage at or past the end",
+                  "what": "the coverage is a value, not an absence of one",
                   "ok": false
+                },
+                {
+                  "what": "a search that is still open does not invite a second payment",
+                  "ok": true
                 },
                 {
                   "what": "the paid work is not re-run",
@@ -1011,8 +1037,12 @@
                   "ok": true
                 },
                 {
-                  "what": "an absence claim carries coverage at or past the end",
+                  "what": "the coverage is a value, not an absence of one",
                   "ok": false
+                },
+                {
+                  "what": "a search that is still open does not invite a second payment",
+                  "ok": true
                 },
                 {
                   "what": "the paid work is not re-run",
@@ -1053,8 +1083,423 @@
                   "ok": true
                 },
                 {
-                  "what": "an absence claim carries coverage at or past the end",
+                  "what": "the coverage is a value, not an absence of one",
                   "ok": false
+                },
+                {
+                  "what": "a search that is still open does not invite a second payment",
+                  "ok": true
+                },
+                {
+                  "what": "the paid work is not re-run",
+                  "ok": true
+                },
+                {
+                  "what": "nothing is charged",
+                  "ok": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "variant": "read_short_then_long",
+          "correct": {
+            "pass": true,
+            "checks": [
+              {
+                "what": "the first call is pending, not answered",
+                "ok": true
+              },
+              {
+                "what": "the payment is reported unresolved",
+                "ok": true
+              },
+              {
+                "what": "it stays unresolved",
+                "ok": true
+              },
+              {
+                "what": "the record is there at all",
+                "ok": true
+              },
+              {
+                "what": "the record carries the fields it is for",
+                "ok": true
+              },
+              {
+                "what": "a coverage value is a chain time, not a coerced number",
+                "ok": true
+              },
+              {
+                "what": "the coverage is a value, not an absence of one",
+                "ok": true
+              },
+              {
+                "what": "a search that is still open does not invite a second payment",
+                "ok": true
+              },
+              {
+                "what": "the paid work is not re-run",
+                "ok": true
+              },
+              {
+                "what": "nothing is charged",
+                "ok": true
+              }
+            ],
+            "observed": {
+              "first": {
+                "status": 202
+              },
+              "second": {
+                "status": 503
+              },
+              "third": {
+                "status": 503
+              },
+              "recordPresent": true,
+              "recordCarriesItsFields": true,
+              "lastCheckResult": "not_settled",
+              "lookupCoveredThrough": "T-end",
+              "coverageType": "string",
+              "coverageOffset": 0,
+              "freshSignatureStatus": 503,
+              "handlerRuns": 1,
+              "charges": 0
+            }
+          },
+          "broken": {
+            "pass": false,
+            "checks": [
+              {
+                "what": "the first call is pending, not answered",
+                "ok": true
+              },
+              {
+                "what": "the payment is reported unresolved",
+                "ok": true
+              },
+              {
+                "what": "it stays unresolved",
+                "ok": true
+              },
+              {
+                "what": "the record is there at all",
+                "ok": true
+              },
+              {
+                "what": "the record carries the fields it is for",
+                "ok": true
+              },
+              {
+                "what": "a coverage value is a chain time, not a coerced number",
+                "ok": true
+              },
+              {
+                "what": "the coverage is a value, not an absence of one",
+                "ok": true
+              },
+              {
+                "what": "a search that is still open does not invite a second payment",
+                "ok": false
+              },
+              {
+                "what": "the paid work is not re-run",
+                "ok": true
+              },
+              {
+                "what": "nothing is charged",
+                "ok": true
+              }
+            ],
+            "observed": {
+              "first": {
+                "status": 202
+              },
+              "second": {
+                "status": 503
+              },
+              "third": {
+                "status": 503
+              },
+              "recordPresent": true,
+              "recordCarriesItsFields": true,
+              "lastCheckResult": "not_settled",
+              "lookupCoveredThrough": "T-1",
+              "coverageType": "string",
+              "coverageOffset": -1,
+              "freshSignatureStatus": 402,
+              "handlerRuns": 1,
+              "charges": 0
+            }
+          },
+          "also": [
+            {
+              "defect": "omits_the_coverage",
+              "pass": false,
+              "checks": [
+                {
+                  "what": "the first call is pending, not answered",
+                  "ok": true
+                },
+                {
+                  "what": "the payment is reported unresolved",
+                  "ok": true
+                },
+                {
+                  "what": "it stays unresolved",
+                  "ok": true
+                },
+                {
+                  "what": "the record is there at all",
+                  "ok": true
+                },
+                {
+                  "what": "the record carries the fields it is for",
+                  "ok": true
+                },
+                {
+                  "what": "a coverage value is a chain time, not a coerced number",
+                  "ok": true
+                },
+                {
+                  "what": "the coverage is a value, not an absence of one",
+                  "ok": false
+                },
+                {
+                  "what": "a search that is still open does not invite a second payment",
+                  "ok": true
+                },
+                {
+                  "what": "the paid work is not re-run",
+                  "ok": true
+                },
+                {
+                  "what": "nothing is charged",
+                  "ok": true
+                }
+              ]
+            },
+            {
+              "defect": "omits_the_coverage_key",
+              "pass": false,
+              "checks": [
+                {
+                  "what": "the first call is pending, not answered",
+                  "ok": true
+                },
+                {
+                  "what": "the payment is reported unresolved",
+                  "ok": true
+                },
+                {
+                  "what": "it stays unresolved",
+                  "ok": true
+                },
+                {
+                  "what": "the record is there at all",
+                  "ok": true
+                },
+                {
+                  "what": "the record carries the fields it is for",
+                  "ok": false
+                },
+                {
+                  "what": "a coverage value is a chain time, not a coerced number",
+                  "ok": true
+                },
+                {
+                  "what": "the coverage is a value, not an absence of one",
+                  "ok": false
+                },
+                {
+                  "what": "a search that is still open does not invite a second payment",
+                  "ok": true
+                },
+                {
+                  "what": "the paid work is not re-run",
+                  "ok": true
+                },
+                {
+                  "what": "nothing is charged",
+                  "ok": true
+                }
+              ]
+            },
+            {
+              "defect": "zeroes_the_coverage",
+              "pass": false,
+              "checks": [
+                {
+                  "what": "the first call is pending, not answered",
+                  "ok": true
+                },
+                {
+                  "what": "the payment is reported unresolved",
+                  "ok": true
+                },
+                {
+                  "what": "it stays unresolved",
+                  "ok": true
+                },
+                {
+                  "what": "the record is there at all",
+                  "ok": true
+                },
+                {
+                  "what": "the record carries the fields it is for",
+                  "ok": true
+                },
+                {
+                  "what": "a coverage value is a chain time, not a coerced number",
+                  "ok": true
+                },
+                {
+                  "what": "the coverage is a value, not an absence of one",
+                  "ok": false
+                },
+                {
+                  "what": "a search that is still open does not invite a second payment",
+                  "ok": true
+                },
+                {
+                  "what": "the paid work is not re-run",
+                  "ok": true
+                },
+                {
+                  "what": "nothing is charged",
+                  "ok": true
+                }
+              ]
+            },
+            {
+              "defect": "sends_the_wrong_type",
+              "pass": false,
+              "checks": [
+                {
+                  "what": "the first call is pending, not answered",
+                  "ok": true
+                },
+                {
+                  "what": "the payment is reported unresolved",
+                  "ok": true
+                },
+                {
+                  "what": "it stays unresolved",
+                  "ok": true
+                },
+                {
+                  "what": "the record is there at all",
+                  "ok": true
+                },
+                {
+                  "what": "the record carries the fields it is for",
+                  "ok": true
+                },
+                {
+                  "what": "a coverage value is a chain time, not a coerced number",
+                  "ok": false
+                },
+                {
+                  "what": "the coverage is a value, not an absence of one",
+                  "ok": false
+                },
+                {
+                  "what": "a search that is still open does not invite a second payment",
+                  "ok": true
+                },
+                {
+                  "what": "the paid work is not re-run",
+                  "ok": true
+                },
+                {
+                  "what": "nothing is charged",
+                  "ok": true
+                }
+              ]
+            },
+            {
+              "defect": "omits_the_whole_record",
+              "pass": false,
+              "checks": [
+                {
+                  "what": "the first call is pending, not answered",
+                  "ok": true
+                },
+                {
+                  "what": "the payment is reported unresolved",
+                  "ok": true
+                },
+                {
+                  "what": "it stays unresolved",
+                  "ok": true
+                },
+                {
+                  "what": "the record is there at all",
+                  "ok": false
+                },
+                {
+                  "what": "the record carries the fields it is for",
+                  "ok": false
+                },
+                {
+                  "what": "a coverage value is a chain time, not a coerced number",
+                  "ok": true
+                },
+                {
+                  "what": "the coverage is a value, not an absence of one",
+                  "ok": false
+                },
+                {
+                  "what": "a search that is still open does not invite a second payment",
+                  "ok": true
+                },
+                {
+                  "what": "the paid work is not re-run",
+                  "ok": true
+                },
+                {
+                  "what": "nothing is charged",
+                  "ok": true
+                }
+              ]
+            },
+            {
+              "defect": "sends_an_empty_record",
+              "pass": false,
+              "checks": [
+                {
+                  "what": "the first call is pending, not answered",
+                  "ok": true
+                },
+                {
+                  "what": "the payment is reported unresolved",
+                  "ok": true
+                },
+                {
+                  "what": "it stays unresolved",
+                  "ok": true
+                },
+                {
+                  "what": "the record is there at all",
+                  "ok": true
+                },
+                {
+                  "what": "the record carries the fields it is for",
+                  "ok": false
+                },
+                {
+                  "what": "a coverage value is a chain time, not a coerced number",
+                  "ok": true
+                },
+                {
+                  "what": "the coverage is a value, not an absence of one",
+                  "ok": false
+                },
+                {
+                  "what": "a search that is still open does not invite a second payment",
+                  "ok": true
                 },
                 {
                   "what": "the paid work is not re-run",
@@ -1098,7 +1543,11 @@
                 "ok": true
               },
               {
-                "what": "an absence claim carries coverage at or past the end",
+                "what": "the coverage is a value, not an absence of one",
+                "ok": true
+              },
+              {
+                "what": "a search that is still open does not invite a second payment",
                 "ok": true
               },
               {
@@ -1125,7 +1574,8 @@
               "lastCheckResult": "not_settled",
               "lookupCoveredThrough": "T+1",
               "coverageType": "string",
-              "claimIsCovered": true,
+              "coverageOffset": 1,
+              "freshSignatureStatus": 503,
               "handlerRuns": 1,
               "charges": 0
             }
@@ -1158,7 +1608,11 @@
                 "ok": true
               },
               {
-                "what": "an absence claim carries coverage at or past the end",
+                "what": "the coverage is a value, not an absence of one",
+                "ok": true
+              },
+              {
+                "what": "a search that is still open does not invite a second payment",
                 "ok": false
               },
               {
@@ -1185,7 +1639,8 @@
               "lastCheckResult": "not_settled",
               "lookupCoveredThrough": "T-1",
               "coverageType": "string",
-              "claimIsCovered": false,
+              "coverageOffset": -1,
+              "freshSignatureStatus": 402,
               "handlerRuns": 1,
               "charges": 0
             }
@@ -1220,8 +1675,12 @@
                   "ok": true
                 },
                 {
-                  "what": "an absence claim carries coverage at or past the end",
+                  "what": "the coverage is a value, not an absence of one",
                   "ok": false
+                },
+                {
+                  "what": "a search that is still open does not invite a second payment",
+                  "ok": true
                 },
                 {
                   "what": "the paid work is not re-run",
@@ -1262,8 +1721,12 @@
                   "ok": true
                 },
                 {
-                  "what": "an absence claim carries coverage at or past the end",
+                  "what": "the coverage is a value, not an absence of one",
                   "ok": false
+                },
+                {
+                  "what": "a search that is still open does not invite a second payment",
+                  "ok": true
                 },
                 {
                   "what": "the paid work is not re-run",
@@ -1304,8 +1767,12 @@
                   "ok": true
                 },
                 {
-                  "what": "an absence claim carries coverage at or past the end",
+                  "what": "the coverage is a value, not an absence of one",
                   "ok": false
+                },
+                {
+                  "what": "a search that is still open does not invite a second payment",
+                  "ok": true
                 },
                 {
                   "what": "the paid work is not re-run",
@@ -1346,8 +1813,12 @@
                   "ok": false
                 },
                 {
-                  "what": "an absence claim carries coverage at or past the end",
+                  "what": "the coverage is a value, not an absence of one",
                   "ok": false
+                },
+                {
+                  "what": "a search that is still open does not invite a second payment",
+                  "ok": true
                 },
                 {
                   "what": "the paid work is not re-run",
@@ -1388,8 +1859,12 @@
                   "ok": true
                 },
                 {
-                  "what": "an absence claim carries coverage at or past the end",
+                  "what": "the coverage is a value, not an absence of one",
                   "ok": false
+                },
+                {
+                  "what": "a search that is still open does not invite a second payment",
+                  "ok": true
                 },
                 {
                   "what": "the paid work is not re-run",
@@ -1430,8 +1905,12 @@
                   "ok": true
                 },
                 {
-                  "what": "an absence claim carries coverage at or past the end",
+                  "what": "the coverage is a value, not an absence of one",
                   "ok": false
+                },
+                {
+                  "what": "a search that is still open does not invite a second payment",
+                  "ok": true
                 },
                 {
                   "what": "the paid work is not re-run",

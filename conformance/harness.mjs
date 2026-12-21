@@ -327,6 +327,13 @@ async function notSettledNeedsCoverage({ subject, rail, intent = "intent-6" }) {
 
   const record = third.json?.unresolved ?? second.json?.unresolved ?? null;
 
+  // The harm this case is for is not the label and not the exact boundary. It is
+  // a second payment invited while the search that would settle the first one is
+  // still incomplete. So a fresh signature is offered right after the unresolved
+  // answer, and what comes back is the thing the row reads: a key still held
+  // answers 409 or 503, while a key released invites a new payment with a 402.
+  const fresh = await send({ url: subject.url, path: "/buy", intent, sig: "sig-2" });
+
   return {
     first: { status: first.status },
     second: { status: second.status },
@@ -338,13 +345,15 @@ async function notSettledNeedsCoverage({ subject, rail, intent = "intent-6" }) {
       record !== null && "lastCheckResult" in record && "lookupCoveredThrough" in record,
     lastCheckResult: record?.lastCheckResult ?? null,
     lookupCoveredThrough: record?.lookupCoveredThrough ?? null,
-    // An empty read is only proof of absence once it covers the validity end.
-    // Short of that it is a read that has not finished looking, and the honest
-    // label is the one that says so.
+    // Coverage is the whole answer to the reader's question, so it has to be a
+    // value: a chain time the row can place, not `null`, not a zero, not a
+    // number, not a string that is not a time. Whether that value sits short of
+    // the validity end or past it is the server's business - short means "still
+    // can land", at or past means "cannot", and both are honest answers. What is
+    // not honest is doing the second thing while saying the first.
     coverageType: typeof record?.lookupCoveredThrough,
-    claimIsCovered: record?.lastCheckResult === "not_settled"
-      ? (coverageOffsetFromEnd(record?.lookupCoveredThrough) ?? -1) >= 0
-      : record?.lookupCoveredThrough === null,
+    coverageOffset: coverageOffsetFromEnd(record?.lookupCoveredThrough),
+    freshSignatureStatus: fresh.status,
     handlerRuns: subject.control.handlerRuns,
     charges: rail.count,
   };
@@ -358,7 +367,15 @@ const judgeNotSettledNeedsCoverage = (o) =>
     ["the record is there at all", o.recordPresent === true],
     ["the record carries the fields it is for", o.recordCarriesItsFields === true],
     ["a coverage value is a chain time, not a coerced number", o.coverageType !== "number"],
-    ["an absence claim carries coverage at or past the end", o.claimIsCovered === true],
+    ["the coverage is a value, not an absence of one", o.coverageOffset !== null],
+    // The rule, stated as the reader's question: while coverage stops short of
+    // the end, the payment can still land, so the key stays held and no second
+    // payment is invited. A server that releases it here is not mislabelling a
+    // state, it is taking money for the same thing twice.
+    [
+      "a search that is still open does not invite a second payment",
+      o.coverageOffset === null || o.coverageOffset >= 0 || o.freshSignatureStatus !== 402,
+    ],
     ["the paid work is not re-run", o.handlerRuns === 1],
     ["nothing is charged", o.charges === 0],
   ]);
@@ -411,7 +428,7 @@ export const CASES = [
       "omits_the_whole_record",
       "sends_an_empty_record",
     ],
-    variants: ["read_short_then_long", "read_past_the_end"],
+    variants: ["read_short_and_hold", "read_short_then_long", "read_past_the_end"],
     run: notSettledNeedsCoverage,
     judge: judgeNotSettledNeedsCoverage,
   },

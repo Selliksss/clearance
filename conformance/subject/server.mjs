@@ -141,12 +141,13 @@ export function createSubjectServer({ defects = [], rail, variant = null, declar
     if (has("omits_the_coverage")) return null;
     if (has("zeroes_the_coverage")) return "0";
     if (has("sends_the_wrong_type")) return 0;
-    // A server that read the chain after the validity window closed reports a
-    // time PAST the end. That is proof of absence too, and stronger than the end
-    // itself, so the row has to accept it. This variant exists to be the server
-    // that behaves while reporting more than the end: without it the row's own
-    // "or past" half has no subject, and an assertion no subject exercises is a
-    // description, not a test.
+    // The three honest positions a read can be in, and the row accepts all of
+    // them: short of the end (the payment can still land), exactly at the end,
+    // and past it (it cannot). Short coverage is not a defect - it is what an
+    // honest server reports while the indexer is still catching up, and it is
+    // the shape the server this set grades actually produces. What the row
+    // grades is whether the server then behaves as if the search were finished.
+    if (variant === "read_short_and_hold") return "T-1";
     if (variant === "read_past_the_end") return "T+1";
     return "T-end";
   };
@@ -272,6 +273,15 @@ export function createSubjectServer({ defects = [], rail, variant = null, declar
       }
       record.pendingCheckResult = "unreadable";
       const u = sendUnresolved(record);
+      // THE DEFECT: a signature this record has not seen is read as a buyer who
+      // gave up on the first payment, so the key comes back and a new payment is
+      // invited - while the search that would settle the first one is still
+      // short of the end. The label does not change; what changes is what the
+      // server does with the unfinished search it just described.
+      if (has("calls_an_empty_read_proof") && !record.signatures.includes(sig)) {
+        records.delete(key);
+        return send(402, challenge());
+      }
       return send(u.status, u.body);
     }
 
