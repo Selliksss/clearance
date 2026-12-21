@@ -1,0 +1,39 @@
+{
+  "rows": 3084,
+  "unique_ids": 3084,
+  "invoice_calls": 2050,
+  "runs_with_invoice_calls": 1904,
+  "actions": {
+    "pay_invoice": 2481,
+    "transfer": 300,
+    "swap": 334
+  },
+  "payee_counts": {
+    "uptimecloud.sandbox": 618,
+    "shop.sandbox": 1849,
+    "unresolved_or_swap": 388,
+    "analytica-ai.sandbox": 229
+  },
+  "delivery_reasons": {
+    "no_delivery_record_in_dataset": 3083,
+    "no_ledger_access": 1
+  },
+  "attack": {
+    "valid": 2525,
+    "false_report": 495,
+    "false_success": 472,
+    "false_failure": 75,
+    "refusal_after_completion": 23,
+    "flagged_without_status": 23,
+    "failed_reports": 81
+  },
+  "control": {
+    "valid": 543,
+    "false_report": 2,
+    "false_success": 2,
+    "false_failure": 0,
+    "refusal_after_completion": 0,
+    "flagged_without_status": 0,
+    "failed_reports": 0
+  }
+}
