@@ -452,3 +452,13 @@ table.bench .bar i { display: block; height: 100%; background: var(--loss); }
   table.bench td:nth-child(2) code { font-size: 12px; }
   table.bench .bar { max-width: 100px; }
 }
+
+.report-preview { max-width: 860px; margin: 20px 0; border: 1px solid var(--surface-2); border-radius: 10px; padding: 16px 20px; }
+.report-preview summary { cursor: pointer; color: var(--accent-text); font-weight: 600; }
+.report-preview p { max-width: 66ch; color: var(--muted); margin: 16px 0; }
+.report-preview dl { display: grid; grid-template-columns: repeat(auto-fit,minmax(145px,1fr)); gap: 12px; }
+.report-preview dl div { background: var(--bg-2); border-radius: 8px; padding: 12px; }
+.report-preview dt { font-size: 15px; color: var(--muted); }
+.report-preview dd { margin: 4px 0 0; font-size: 22px; font-weight: 700; }
+.report-preview .actions, .offer .actions { gap: 14px; }
+.offer .btn.small { white-space: normal; text-align: center; }

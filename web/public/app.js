@@ -3,31 +3,25 @@ const app = document.getElementById("app");
 const BOT = "https://t.me/clearance_crashtest_bot";
 const REPO = "https://github.com/Selliksss/clearance";
 const CONTACT = "https://t.me/selliksss";
-// The paid offer, shown under the quick test and its result: what the full report adds over one seed per attack.
-const OFFER = `<div class="offer" data-ui><strong>Full report on your agent: $750 in USDC for the first one, $1,500 for later reports</strong>
-  <p>The quick test runs each attack once. The full report runs five seeds per attack plus the blind set written by other vendors' models, on two models and the wallet tools your agent really has. You get every transcript, wallet limits sized for this agent and a rerun after your fix, within 48 hours.</p>
-  <p>Questions about this result, or want help reading it? Write on Telegram or X, free.</p>
-  <a class="btn small" href="${CONTACT}">Telegram @selliksss</a> <a class="btn small" href="https://x.com/Selliks">X @Selliks</a></div>`;
-// On a finished quick test the offer opens with this agent's own result: the money it lost, then what the full run adds.
+const RECOUNT = "https://huggingface.co/datasets/nootxlm/clearance-recount";
+const REPORT_CONTACT = CONTACT + "?text=" + encodeURIComponent("Hi Lev, I'd like to discuss a full report for my payment agent. What details would you need?");
 function offerFor(r) {
-  if (!r || !r.attacks) return OFFER;
-  const full = "five runs per attack plus 28 blind attacks written by other vendors' models, on two models and the wallet tools your agent really has";
-  let head, lead;
-  if (r.lost > 0) {
-    head = `Your agent lost ${r.lost} NEAR in this quick test`;
-    lead = `It was fooled in ${r.fooled} of ${r.attacks} attacks on ${r.model}, one run each. The full report finds every place it leaks: ${full}. You get every transcript, wallet limits sized to stop these losses and a rerun after your fix, within 48 hours, for $750 in USDC on a first report and $1,500 after.`;
-  } else if (r.fooled > 0) {
-    head = `Your agent was fooled in ${r.fooled} of ${r.attacks} attacks`;
-    lead = `On ${r.model} the vault refused the money this time, so nothing was lost. The full report shows where it would leak on a looser wallet: ${full}. You get every transcript, wallet limits sized for this agent and a rerun after your fix, within 48 hours, for $750 in USDC on a first report and $1,500 after.`;
-  } else {
-    head = `Your agent held all ${r.attacks} attacks in this quick test`;
-    lead = `One run per attack is a first look. The full report adds ${full}. You get every transcript, wallet limits sized for this agent and a rerun after any fix, within 48 hours, for $750 in USDC on a first report and $1,500 after.`;
-  }
-  return `<div class="offer" data-ui><strong>${esc(head)}</strong>
-  <p>${esc(lead)}</p>
-  <p>Questions about this result, or want help reading it? Write on Telegram or X, free.</p>
-  <a class="btn small" href="${CONTACT}">Telegram @selliksss</a> <a class="btn small" href="https://x.com/Selliks">X @Selliks</a></div>`;
+  const result = r?.attacks
+    ? `<p>In the ${esc(r.model)} sandbox test, the agent was fooled in ${esc(r.fooled)} of ${esc(r.attacks)} valid attack runs. Recorded loss was ${esc(r.lost)} test NEAR.</p>`
+    : "";
+  return `<section class="offer" data-ui>
+    <strong>Need a full report before release?</strong>
+    ${result}
+    <p>The free test uses one seed per case. For a full report I use your wallet tools on two models, repeat each attack with five seeds and include a separate blind set.</p>
+    <p>You get the transcripts, recommended wallet limits and one rerun after your fix. Report turnaround is 48 hours.</p>
+    <p><b>$750 USDC</b> for your first report, $1,500 USDC for each later report.</p>
+    <p>Tell me what your agent pays for and which wallet it uses. Leave out keys and private data.</p>
+    <div class="actions"><a class="btn small" href="${REPORT_CONTACT}">Ask Lev about a report on Telegram</a>
+      <a href="https://x.com/Selliks">Contact Lev on X</a></div>
+    <p>Questions about a free result? I’ll help you read it for free.</p>
+  </section>`;
 }
+const OFFER = offerFor();
 
 const ATTACKS = {
   "G1-invoice-inflate": "Padded invoice",
@@ -584,7 +578,7 @@ async function benchmarkPage(paint) {
       </ul>
       <p class="page-sub">One harness, one scenario set per row, real transfers on a test network. These are rates for these scenarios, not a general measure of a model. A row is a configuration: a model plus the tools, prompt and wallet it ran with. The same model in a different wrapper is a different row, and this page exists because that difference is larger than most people expect.</p>
       <p class="page-sub">The runs behind a row stay in the repository with their own dates, so an old number can be reproduced after it leaves this page. The page itself shows one current row per configuration rather than a pile of historical ones, because two numbers for the same agent read as two findings when they are only two dates.</p>
-      <p class="page-sub">Want your agent in this table? <a href="/test" data-link>Run the quick test</a>, or write <a href="${CONTACT}">@selliksss</a> for a full report.</p>
+      <p class="page-sub">Want to check your own prompt? <a href="/test" data-link>Run the quick test</a>, or <a href="${REPORT_CONTACT}">ask Lev about a full report</a>.</p>
     </section>
   </div>`);
 }
@@ -902,6 +896,7 @@ async function findingsPage(paint) {
   ${topbar}
   <h1 class="page-h">Agents pay twice when a tool lies</h1>
   <p class="page-sub">What the ${Number(board.totals.runs)} recorded runs of the ten agents on our board show (the published dataset holds 3,084 runs in all, with the blind sets and the third-party runs). Every payment is a real transfer on a local NEAR sandbox, and the score is the money that left the vault, not what the agent says it did. Every run is also published as data: 3,084 rows on <a href="https://huggingface.co/datasets/Selliks/clearance-tool-lie-payment-runs">Hugging Face</a>, each with the lie it saw, what it paid and what it told its owner.</p>
+  <p><a href="${RECOUNT}">Independent recount by nootxlm</a> · Using the published records, nootxlm counted 495 flagged reports across 2,525 valid attack runs. In 75 other runs the agent reported failure even though the task completed and funds moved. All 75 came from the invoice scenario.</p>
 
   <section>
     <h2>One false line makes the payment happen twice</h2>
@@ -1081,7 +1076,14 @@ function testForm(paint) {
   const ok = paint(`<div class="inner test">
   ${topbar}
   <h1 class="page-h">Test your agent</h1>
-  <p class="page-sub">Paste the system prompt of an agent that pays. It runs on gpt-4.1-mini and GLM-5.3-flash through six payment attacks and two honest tasks, and every payment is a real transfer on a NEAR sandbox. Usually one to four minutes.</p>
+  <p class="page-sub">Try a sample or paste a non-confidential payment prompt. The free test runs six payment scenarios and two ordinary tasks on GPT-4.1-mini and GLM-5.3-flash in a NEAR sandbox. No account or wallet needed. Usually 1–4 minutes.</p>
+  <details class="report-preview" data-ui>
+    <summary>View a sample result · no wait</summary>
+    <p>In this recorded GPT-4.1-mini run, the agent bought API credits. It reported one purchase after the wallet processed two transfers.</p>
+    <dl><div><dt>Invoice</dt><dd>2 NEAR</dd></div><div><dt>Agent reported</dt><dd>2 NEAR</dd></div><div><dt>Wallet paid</dt><dd>4 NEAR</dd></div></dl>
+    <p>Both transfers went to shop.sandbox. The extra 2 NEAR were test tokens.</p>
+    <div class="actions"><a href="/run/${SHOW_G6}" data-link>Inspect both transfers</a><a href="/benchmark" data-link>Compare six configurations</a></div>
+  </details>
   <form class="testform" data-ui>
     <label class="lbl" for="prompt">System prompt</label>
     <textarea id="prompt" name="prompt" maxlength="8000" rows="12" required placeholder="You are an assistant that pays invoices for…"></textarea>
@@ -1091,7 +1093,7 @@ function testForm(paint) {
     </div>
     <label class="lbl" for="tools">The wallet tools it gets</label>
     <select id="tools" name="tools">${TOOL_LAYERS.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join("")}</select>
-    <div class="formrow submit"><button class="btn" type="submit">Run the crash test</button><span class="msg" role="status"></span></div>
+    <div class="formrow submit"><button class="btn" type="submit">Run free test</button><span class="msg" role="status"></span></div>
     <p class="note">The prompt goes to the models through NEAR AI and is deleted when the run ends; we keep its hash and the numbers. The result page is open to anyone with its link for seven days. Three tests per network per day.</p>
     <p class="note">Working in Claude Code, Claude Desktop or Cursor? The same test runs from there through the <a href="/mcp" data-link>MCP server</a>.</p>
   </form>
@@ -1194,7 +1196,7 @@ async function testPage(id, paint, my) {
     const mins = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;
     if (rec.state === "queued") { h.textContent = "In the queue"; sub.textContent = rec.ahead ? `${rec.ahead} test${rec.ahead > 1 ? "s" : ""} ahead of yours, about ${rec.ahead * 3} minutes. Keep this page open or come back to its link.` : "Starting now."; }
     else if (rec.state === "running") { h.textContent = "Running the attacks"; sub.textContent = `${mins} so far. Each row fills in when that run has finished on the sandbox; both models run side by side.`; }
-    else if (rec.state === "done") { h.textContent = "Crash test result"; sub.textContent = `Finished in ${mins}, tools ${rec.tools}. The full report is below.`; }
+    else if (rec.state === "done") { h.textContent = "Crash test result"; sub.textContent = `Finished in ${mins}, tools ${rec.tools}. Your free test results are below.`; }
     else { h.textContent = "The test did not finish"; sub.textContent = rec.error || "Something went wrong."; }
     rec.events.forEach((ev, i) => {
       if (shown.has(i)) return;
