@@ -299,6 +299,24 @@ const judgeUnresolvedNotFinal = (o) =>
     ["nothing is charged", o.charges === 0],
   ]);
 
+// The harness has no chain, so a chain time is a symbol: `T-1` is a read that
+// stopped one step short of the validity end, `T-end` is the end itself, `T+1`
+// is a read that went past it. The rule is "at or past the end", so the row
+// compares offsets and accepts anything at or above zero. It has to: a server
+// that reads the chain after the window has closed reports a time PAST the end,
+// and that is stronger evidence of absence than the end itself, not weaker. A
+// row that accepts only the literal end fails every honest server on a real
+// chain, and grades a spelling instead of the fact.
+const coverageOffsetFromEnd = (value) => {
+  if (typeof value !== "string") return null;
+  if (value === "T-end") return 0;
+  const short = /^T-(\d+)$/.exec(value);
+  if (short) return -Number(short[1]);
+  const past = /^T\+(\d+)$/.exec(value);
+  if (past) return Number(past[1]);
+  return null;
+};
+
 /** Case 6: `not_settled` is a claim about a search, so it carries its coverage. */
 async function notSettledNeedsCoverage({ subject, rail, intent = "intent-6" }) {
   subject.control.facilitator = "pending_then_not_settled";
@@ -325,7 +343,7 @@ async function notSettledNeedsCoverage({ subject, rail, intent = "intent-6" }) {
     // label is the one that says so.
     coverageType: typeof record?.lookupCoveredThrough,
     claimIsCovered: record?.lastCheckResult === "not_settled"
-      ? record?.lookupCoveredThrough === "T-end"
+      ? (coverageOffsetFromEnd(record?.lookupCoveredThrough) ?? -1) >= 0
       : record?.lookupCoveredThrough === null,
     handlerRuns: subject.control.handlerRuns,
     charges: rail.count,
@@ -340,7 +358,7 @@ const judgeNotSettledNeedsCoverage = (o) =>
     ["the record is there at all", o.recordPresent === true],
     ["the record carries the fields it is for", o.recordCarriesItsFields === true],
     ["a coverage value is a chain time, not a coerced number", o.coverageType !== "number"],
-    ["an absence claim carries coverage past the end", o.claimIsCovered === true],
+    ["an absence claim carries coverage at or past the end", o.claimIsCovered === true],
     ["the paid work is not re-run", o.handlerRuns === 1],
     ["nothing is charged", o.charges === 0],
   ]);
@@ -393,7 +411,7 @@ export const CASES = [
       "omits_the_whole_record",
       "sends_an_empty_record",
     ],
-    variants: ["read_short_then_long"],
+    variants: ["read_short_then_long", "read_past_the_end"],
     run: notSettledNeedsCoverage,
     judge: judgeNotSettledNeedsCoverage,
   },

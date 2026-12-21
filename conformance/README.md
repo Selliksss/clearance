@@ -142,13 +142,21 @@ the payment is not there. The caller retries. An empty result is only proof once
 read has covered the validity end; short of that it is a read that has not finished
 looking.
 
-**Measured.** Behaving: **pass** - absence is claimed only with coverage past the end.
-**Seven defects, all fail:** coverage **short of the end**, **`null`**, **the key absent**, a
+**Measured.** Behaving: **pass**, in two variants - a read that covers the end, and a read that goes
+**past** it. **Seven defects, all fail:** coverage **short of the end**, **`null`**, **the key absent**, a
 **zero** in it, **the right shape with the wrong type**, **no record at all**, and **an empty
 record**. The row asserts **the record is there**, then **that it carries the fields it is for**,
 then **that a coverage value is a chain time rather than a coerced number**, and only then **what
 it says** - so an absent row, an empty row and a present-but-unreadable row fail as three, not as
 one bucket.
+
+**At or past, and the row has to mean it.** The rule says coverage **at or past** the validity end.
+The first version of the row compared the value to the end itself, which on a real chain fails every
+honest server: a server that reads the chain after the window has closed reports a time **past** the
+end, and that is stronger evidence of absence, not weaker. So the row compares a symbolic offset from
+the end and accepts anything at or above zero, and a second variant exists to be the server that
+behaves while reporting more than the end. Without it the row's own "or past" half had no subject -
+and an assertion no subject exercises is a description, not a test.
 
 **And the list closes.** These are not a sample, and they are not seven independent ways either.
 **Six slots, seven subjects:** a value **present and wrong** (a value short of the end, a zero), a

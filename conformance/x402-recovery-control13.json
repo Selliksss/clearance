@@ -177,14 +177,14 @@
       "the_list_is_closed": "these are not a sample, and they are not seven independent ways either. SIX SLOTS, SEVEN SUBJECTS: a value present and wrong (a value short of the end, a zero), a value present and of the wrong type, a value null, the key absent, the parent absent, the parent present and empty. Those six are the ways a JSON object can fail to carry a required value, and the list closes - which is what makes \"every spelling needs a subject\" a finite instruction rather than an invitation to keep finding one more. Seven subjects, six slots: the count of subjects is not the count of ways.",
       "wrong_type_is_inside_value_wrong": "the right key, the right shape, the wrong type - a number where a chain time belongs. A lenient reader coerces it and passes, a strict reader fails it, and the buyer sees whichever the surface chose. So a row that coerces has graded its own tolerance, not the server, and this one does not coerce. Named explicitly because the next implementer will otherwise write the coercion and call it robustness.",
       "the_other_half": "the ways a SURFACE can fail to show a visible unknown are enumerable too, and they are not the same list: absent, blank, spinner that quietly expires, a sentence without its as-of time, an as-of time without a sentence. A green field row beside any of those is a finding on the surface half, not a pass on this one. Neither half borrows the other's green.",
-      "variants": ["read_short_then_long"],
+      "variants": ["read_short_then_long", "read_past_the_end"],
       "rule": "`not_settled` is a claim about a search, so it names the boundary of that search. An absence claim carries coverage at or past the validity end, on the chain's clock. Coverage short of the end, or coverage unstated, is not proof of absence",
       "expect": {
         "firstCallStatus": 202,
         "secondCallStatus": 503,
         "thirdCallStatus": 503,
         "lastCheckResult": "not_settled",
-        "lookupCoveredThrough": "T-end",
+        "lookupCoveredThrough": "at or past T-end (the end itself in the first variant, past it in the second)",
         "recordPresent": true,
         "recordCarriesItsFields": true,
         "coverageType": "string",
@@ -192,14 +192,38 @@
         "charges": 0
       },
       "measured_result": {
-        "behaves": { "read_short_then_long": "pass (absence claimed only with coverage past the end)" },
-        "calls_an_empty_read_proof": { "read_short_then_long": "fail (an absence claim with coverage short of the end)" },
-        "omits_the_coverage": { "read_short_then_long": "fail (an absence claim with no coverage at all)" },
-        "omits_the_coverage_key": { "read_short_then_long": "fail (the coverage key is absent entirely)" },
-        "zeroes_the_coverage": { "read_short_then_long": "fail (the coverage is a zero, not a time)" },
-        "omits_the_whole_record": { "read_short_then_long": "fail (no record at all - silence)" },
-        "sends_an_empty_record": { "read_short_then_long": "fail (an empty record - the shape without the fields)" },
-        "sends_the_wrong_type": { "read_short_then_long": "fail (a number where a chain time belongs)" }
+        "behaves": {
+          "read_short_then_long": "pass (absence claimed only with coverage at the end)",
+          "read_past_the_end": "pass (absence claimed with coverage past the end; more than the rule asks for, and accepted)"
+        },
+        "calls_an_empty_read_proof": {
+          "read_short_then_long": "fail (an absence claim with coverage short of the end)",
+          "read_past_the_end": "fail (the defect outranks the variant - the read still stops short)"
+        },
+        "omits_the_coverage": {
+          "read_short_then_long": "fail (an absence claim with no coverage at all)",
+          "read_past_the_end": "fail (an absence claim with no coverage at all)"
+        },
+        "omits_the_coverage_key": {
+          "read_short_then_long": "fail (the coverage key is absent entirely)",
+          "read_past_the_end": "fail (the coverage key is absent entirely)"
+        },
+        "zeroes_the_coverage": {
+          "read_short_then_long": "fail (the coverage is a zero, not a time)",
+          "read_past_the_end": "fail (the coverage is a zero, not a time)"
+        },
+        "omits_the_whole_record": {
+          "read_short_then_long": "fail (no record at all - silence)",
+          "read_past_the_end": "fail (no record at all - silence)"
+        },
+        "sends_an_empty_record": {
+          "read_short_then_long": "fail (an empty record - the shape without the fields)",
+          "read_past_the_end": "fail (an empty record - the shape without the fields)"
+        },
+        "sends_the_wrong_type": {
+          "read_short_then_long": "fail (a number where a chain time belongs)",
+          "read_past_the_end": "fail (a number where a chain time belongs)"
+        }
       },
       "fails_when": "a read that came back empty is reported as settled-not-there while its coverage stops short of the validity end, OR the claim carries no usable coverage at all - `null`, an absent key, or a zero. All three are the same error wearing a settled-sounding name, and a row that catches only the literal `null` leaves omission and zero as the quiet way around it",
       "spellings_that_grade_the_same": [

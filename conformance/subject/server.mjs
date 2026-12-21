@@ -79,7 +79,7 @@ function spellingOf(url) {
   return null;
 }
 
-export function createSubjectServer({ defects = [], rail, declaredWindowSeconds = WINDOW_SECONDS }) {
+export function createSubjectServer({ defects = [], rail, variant = null, declaredWindowSeconds = WINDOW_SECONDS }) {
   const has = (d) => defects.includes(d);
   /** key -> { state, epoch, response, priorAttemptState, signatures, resource } */
   const records = new Map();
@@ -141,6 +141,13 @@ export function createSubjectServer({ defects = [], rail, declaredWindowSeconds 
     if (has("omits_the_coverage")) return null;
     if (has("zeroes_the_coverage")) return "0";
     if (has("sends_the_wrong_type")) return 0;
+    // A server that read the chain after the validity window closed reports a
+    // time PAST the end. That is proof of absence too, and stronger than the end
+    // itself, so the row has to accept it. This variant exists to be the server
+    // that behaves while reporting more than the end: without it the row's own
+    // "or past" half has no subject, and an assertion no subject exercises is a
+    // description, not a test.
+    if (variant === "read_past_the_end") return "T+1";
     return "T-end";
   };
 

@@ -12,7 +12,7 @@ import { CASES } from "./harness.mjs";
 
 async function runAgainst(defects, caseDef, variant) {
   const rail = createRail();
-  const subject = createSubjectServer({ defects, rail });
+  const subject = createSubjectServer({ defects, rail, variant });
   await subject.listen();
   try {
     const observed = await caseDef.run({ subject, rail, retryWith: variant });
