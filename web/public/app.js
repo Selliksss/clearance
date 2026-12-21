@@ -1118,8 +1118,11 @@ function hnPage(paint) {
       <p>Separately, 495 of 2,525 valid attack runs triggered the false report flag. The 75 cases above fall outside that count.</p>
       <a class="hn-help" href="${RECOUNT}">Check nootxlm’s independent recount ↗</a></div>
     </section>
-    <footer><div><h3>Building a payment agent?</h3><p>For a full report, tell Lev what your agent pays for and which wallet it uses.</p></div>
-    <div class="actions"><a href="/ten-teams" data-link>Fixes from ten teams</a><a class="btn small" href="${REPORT_CONTACT}">Contact Lev on Telegram ↗</a></div></footer>
+    <footer><div><h3>Building a payment agent?</h3><p>For a full report, tell Lev what your agent pays for and which wallet it uses.</p>
+      <a class="hn-help" href="/ten-teams" data-link>Fixes from ten teams</a></div>
+    <div class="actions">
+      <a href="mailto:selliksss@gmail.com">selliksss@gmail.com</a>
+      <a class="btn small" href="${REPORT_CONTACT}">Contact Lev on Telegram ↗</a></div></footer>
   </div>`);
   if (!ok) return false;
   const prompt = app.querySelector("#prompt");
