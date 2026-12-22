@@ -165,6 +165,17 @@ the graded row with their times, since a server that sits in `409` for ten minut
 `503` does not grade the same as one that gives up at once, and a server that never gives up at all
 fails the row instead of hanging it.
 
+**How long to wait, and how far apart to ask, are the server's facts and not the client's
+patience.** `verify402` starts at most one new check every 30 s, so two retries sent back to back are
+answered from the *same* check: a row comparing the last two graded answers would then fail a correct
+server for the client's haste, which is the timing-luck defect this set already had to fix once.
+`retryEverySeconds` is that gap, declared by the profile rather than guessed by the harness.
+`retryLimitSeconds` is how long the run may last before giving up on a terminal answer, and a run
+that reaches it reports **`undecided`** - `no terminal answer within the limit` - which is neither a
+pass nor a failure. A run cut short is a fact about the limit, and reporting it as a failure would be
+reporting the harness's patience as the server's defect. `pass` stays false for an undecided row, so
+nothing reading only `pass` counts it as a pass.
+
 **The comparison is between two times, not a symbol.** `lookupCoveredThrough` and `validBefore` are both
 ISO 8601 timestamps in the record, so a reader of the recorded row holds both sides and can re-derive
 the verdict instead of trusting a label. An earlier version of this row used symbolic offsets - `T-1`,

@@ -190,7 +190,11 @@
         "crossingMoved": false,
         "lastCheckedMoved": true,
         "handlerRuns": 1,
-        "charges": 0
+        "charges": 0,
+        "inProgressStatus": "null - the reference has no in-progress state, so every answer is graded",
+        "retryEverySeconds": "0 - the reference starts a check on every call, so graded retries need no gap",
+        "retryLimitSeconds": "null - the harness attempt cap is the only bound",
+        "outcome": "pass, fail, or undecided; a run that reaches the limit without a terminal answer is undecided, not failed"
       },
       "measured_result": {
         "behaves": {
@@ -241,7 +245,11 @@
         "recordCarriesItsFields": true,
         "coverageType": "string",
         "handlerRuns": 1,
-        "charges": 0
+        "charges": 0,
+        "inProgressStatus": "null - the reference has no in-progress state, so every answer is graded",
+        "retryEverySeconds": "0 - the reference starts a check on every call, so graded retries need no gap",
+        "retryLimitSeconds": "null - the harness attempt cap is the only bound",
+        "outcome": "pass, fail, or undecided; a run that reaches the limit without a terminal answer is undecided, not failed"
       },
       "measured_result": {
         "behaves": {

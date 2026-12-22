@@ -37,20 +37,20 @@ for (const caseDef of CASES) {
     const also = [];
     for (const extra of defects.slice(1)) {
       const run = await runAgainst([extra], caseDef, variant);
-      also.push({ defect: extra, pass: run.verdict.pass, checks: run.verdict.checks });
+      also.push({ defect: extra, pass: run.verdict.pass, outcome: run.verdict.outcome, checks: run.verdict.checks });
     }
     runs.push({
       variant,
-      correct: { pass: correct.verdict.pass, checks: correct.verdict.checks, observed: correct.observed },
-      broken: { pass: broken.verdict.pass, checks: broken.verdict.checks, observed: broken.observed },
+      correct: { pass: correct.verdict.pass, outcome: correct.verdict.outcome, checks: correct.verdict.checks, observed: correct.observed },
+      broken: { pass: broken.verdict.pass, outcome: broken.verdict.outcome, checks: broken.verdict.checks, observed: broken.observed },
       also,
     });
   }
 
   const discrimination = {
     passes_a_server_that_behaves: runs.every((r) => r.correct.pass),
-    fails_the_defect_it_names: runs.some((r) => !r.broken.pass),
-    fails_every_defect_it_carries: runs.every((r) => r.also.every((a) => !a.pass)),
+    fails_the_defect_it_names: runs.some((r) => r.broken.outcome === "fail"),
+    fails_every_defect_it_carries: runs.every((r) => r.also.every((a) => a.outcome === "fail")),
   };
 
   measurements.push({
@@ -64,10 +64,10 @@ for (const caseDef of CASES) {
   console.log(`\n${caseDef.case}`);
   for (const r of runs) {
     console.log(`  ${r.variant}`);
-    console.log(`    behaves: ${r.correct.pass ? "PASS" : "FAIL"}`);
-    console.log(`    ${defects[0]}: ${r.broken.pass ? "PASS (the case did not catch it)" : "FAIL"}`);
+    console.log(`    behaves: ${r.correct.outcome.toUpperCase()}`);
+    console.log(`    ${defects[0]}: ${r.broken.outcome === "fail" ? "FAIL" : r.broken.outcome.toUpperCase() + " (not caught)"}`);
     for (const a of r.also) {
-      console.log(`    ${a.defect}: ${a.pass ? "PASS (the case did not catch it)" : "FAIL"}`);
+      console.log(`    ${a.defect}: ${a.outcome === "fail" ? "FAIL" : a.outcome.toUpperCase() + " (not caught)"}`);
     }
     for (const c of r.correct.checks) if (!c.ok) console.log(`      correct failed: ${c.what}`);
     for (const c of r.broken.checks) if (!c.ok) console.log(`      broken failed: ${c.what}`);

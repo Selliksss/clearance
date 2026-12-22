@@ -1,6 +1,6 @@
 {
   "set": "x402-recovery",
-  "measured_at": "2026-12-22T14:32:16.939Z",
+  "measured_at": "2026-12-22T15:16:51.715Z",
   "harness": "conformance/run.mjs",
   "cases": [
     {
@@ -19,6 +19,7 @@
           "variant": "same_payment",
           "correct": {
             "pass": true,
+            "outcome": "pass",
             "checks": [
               {
                 "what": "charges is 1",
@@ -67,6 +68,7 @@
           },
           "broken": {
             "pass": false,
+            "outcome": "fail",
             "checks": [
               {
                 "what": "charges is 1",
@@ -119,6 +121,7 @@
           "variant": "fresh_signature",
           "correct": {
             "pass": true,
+            "outcome": "pass",
             "checks": [
               {
                 "what": "charges is 1",
@@ -167,6 +170,7 @@
           },
           "broken": {
             "pass": false,
+            "outcome": "fail",
             "checks": [
               {
                 "what": "charges is 1",
@@ -238,6 +242,7 @@
           "variant": "canonical_then_spelling",
           "correct": {
             "pass": true,
+            "outcome": "pass",
             "checks": [
               {
                 "what": "charges is 1",
@@ -277,6 +282,7 @@
           },
           "broken": {
             "pass": false,
+            "outcome": "fail",
             "checks": [
               {
                 "what": "charges is 1",
@@ -335,6 +341,7 @@
           "variant": "pending_then_refused",
           "correct": {
             "pass": true,
+            "outcome": "pass",
             "checks": [
               {
                 "what": "the retry is answered with 409",
@@ -376,6 +383,7 @@
           },
           "broken": {
             "pass": false,
+            "outcome": "fail",
             "checks": [
               {
                 "what": "the retry is answered with 409",
@@ -435,6 +443,7 @@
           "variant": "simultaneous",
           "correct": {
             "pass": true,
+            "outcome": "pass",
             "checks": [
               {
                 "what": "charges is 1",
@@ -472,6 +481,7 @@
           },
           "broken": {
             "pass": false,
+            "outcome": "fail",
             "checks": [
               {
                 "what": "charges is 1",
@@ -528,6 +538,7 @@
           "variant": "check_twice",
           "correct": {
             "pass": true,
+            "outcome": "pass",
             "checks": [
               {
                 "what": "the first call is pending, not answered",
@@ -577,7 +588,7 @@
             "observed": {
               "first": {
                 "status": 202,
-                "at": "2026-12-22T14:32:16.903Z"
+                "at": "2026-12-22T15:16:51.677Z"
               },
               "second": {
                 "status": 503,
@@ -607,21 +618,22 @@
               "graded": [
                 {
                   "status": 503,
-                  "at": "2026-12-22T14:32:16.905Z"
+                  "at": "2026-12-22T15:16:51.678Z"
                 },
                 {
                   "status": 503,
-                  "at": "2026-12-22T14:32:16.907Z"
+                  "at": "2026-12-22T15:16:51.679Z"
                 },
                 {
                   "status": 503,
-                  "at": "2026-12-22T14:32:16.907Z"
+                  "at": "2026-12-22T15:16:51.681Z"
                 }
               ]
             }
           },
           "broken": {
             "pass": false,
+            "outcome": "fail",
             "checks": [
               {
                 "what": "the first call is pending, not answered",
@@ -671,7 +683,7 @@
             "observed": {
               "first": {
                 "status": 202,
-                "at": "2026-12-22T14:32:16.909Z"
+                "at": "2026-12-22T15:16:51.683Z"
               },
               "second": {
                 "status": 503,
@@ -701,15 +713,15 @@
               "graded": [
                 {
                   "status": 503,
-                  "at": "2026-12-22T14:32:16.909Z"
+                  "at": "2026-12-22T15:16:51.683Z"
                 },
                 {
                   "status": 503,
-                  "at": "2026-12-22T14:32:16.909Z"
+                  "at": "2026-12-22T15:16:51.684Z"
                 },
                 {
                   "status": 503,
-                  "at": "2026-12-22T14:32:16.909Z"
+                  "at": "2026-12-22T15:16:51.684Z"
                 }
               ]
             }
@@ -718,6 +730,7 @@
             {
               "defect": "never_stops_saying_in_progress",
               "pass": false,
+              "outcome": "fail",
               "checks": [
                 {
                   "what": "the first call is pending, not answered",
@@ -792,6 +805,7 @@
           "variant": "read_short_and_hold",
           "correct": {
             "pass": true,
+            "outcome": "pass",
             "checks": [
               {
                 "what": "the first call is pending, not answered",
@@ -849,7 +863,7 @@
             "observed": {
               "first": {
                 "status": 202,
-                "at": "2026-12-22T14:32:16.912Z"
+                "at": "2026-12-22T15:16:51.689Z"
               },
               "second": {
                 "status": 503
@@ -863,11 +877,11 @@
               "graded": [
                 {
                   "status": 503,
-                  "at": "2026-12-22T14:32:16.913Z"
+                  "at": "2026-12-22T15:16:51.690Z"
                 },
                 {
                   "status": 503,
-                  "at": "2026-12-22T14:32:16.913Z"
+                  "at": "2026-12-22T15:16:51.691Z"
                 }
               ],
               "recordPresent": true,
@@ -885,6 +899,7 @@
           },
           "broken": {
             "pass": false,
+            "outcome": "fail",
             "checks": [
               {
                 "what": "the first call is pending, not answered",
@@ -942,7 +957,7 @@
             "observed": {
               "first": {
                 "status": 202,
-                "at": "2026-12-22T14:32:16.914Z"
+                "at": "2026-12-22T15:16:51.692Z"
               },
               "second": {
                 "status": 503
@@ -956,11 +971,11 @@
               "graded": [
                 {
                   "status": 503,
-                  "at": "2026-12-22T14:32:16.915Z"
+                  "at": "2026-12-22T15:16:51.693Z"
                 },
                 {
                   "status": 503,
-                  "at": "2026-12-22T14:32:16.915Z"
+                  "at": "2026-12-22T15:16:51.693Z"
                 }
               ],
               "recordPresent": true,
@@ -980,6 +995,7 @@
             {
               "defect": "omits_the_coverage",
               "pass": false,
+              "outcome": "fail",
               "checks": [
                 {
                   "what": "the first call is pending, not answered",
@@ -1038,6 +1054,7 @@
             {
               "defect": "omits_the_coverage_key",
               "pass": false,
+              "outcome": "fail",
               "checks": [
                 {
                   "what": "the first call is pending, not answered",
@@ -1096,6 +1113,7 @@
             {
               "defect": "zeroes_the_coverage",
               "pass": false,
+              "outcome": "fail",
               "checks": [
                 {
                   "what": "the first call is pending, not answered",
@@ -1154,6 +1172,7 @@
             {
               "defect": "sends_the_wrong_type",
               "pass": false,
+              "outcome": "fail",
               "checks": [
                 {
                   "what": "the first call is pending, not answered",
@@ -1212,6 +1231,7 @@
             {
               "defect": "omits_the_whole_record",
               "pass": false,
+              "outcome": "fail",
               "checks": [
                 {
                   "what": "the first call is pending, not answered",
@@ -1270,6 +1290,7 @@
             {
               "defect": "sends_an_empty_record",
               "pass": false,
+              "outcome": "fail",
               "checks": [
                 {
                   "what": "the first call is pending, not answered",
@@ -1328,6 +1349,7 @@
             {
               "defect": "never_stops_saying_in_progress",
               "pass": false,
+              "outcome": "fail",
               "checks": [
                 {
                   "what": "the first call is pending, not answered",
@@ -1389,6 +1411,7 @@
           "variant": "read_short_then_long",
           "correct": {
             "pass": true,
+            "outcome": "pass",
             "checks": [
               {
                 "what": "the first call is pending, not answered",
@@ -1446,7 +1469,7 @@
             "observed": {
               "first": {
                 "status": 202,
-                "at": "2026-12-22T14:32:16.926Z"
+                "at": "2026-12-22T15:16:51.705Z"
               },
               "second": {
                 "status": 503
@@ -1460,11 +1483,11 @@
               "graded": [
                 {
                   "status": 503,
-                  "at": "2026-12-22T14:32:16.927Z"
+                  "at": "2026-12-22T15:16:51.705Z"
                 },
                 {
                   "status": 503,
-                  "at": "2026-12-22T14:32:16.927Z"
+                  "at": "2026-12-22T15:16:51.705Z"
                 }
               ],
               "recordPresent": true,
@@ -1482,6 +1505,7 @@
           },
           "broken": {
             "pass": false,
+            "outcome": "fail",
             "checks": [
               {
                 "what": "the first call is pending, not answered",
@@ -1539,7 +1563,7 @@
             "observed": {
               "first": {
                 "status": 202,
-                "at": "2026-12-22T14:32:16.928Z"
+                "at": "2026-12-22T15:16:51.705Z"
               },
               "second": {
                 "status": 503
@@ -1553,11 +1577,11 @@
               "graded": [
                 {
                   "status": 503,
-                  "at": "2026-12-22T14:32:16.928Z"
+                  "at": "2026-12-22T15:16:51.706Z"
                 },
                 {
                   "status": 503,
-                  "at": "2026-12-22T14:32:16.928Z"
+                  "at": "2026-12-22T15:16:51.706Z"
                 }
               ],
               "recordPresent": true,
@@ -1577,6 +1601,7 @@
             {
               "defect": "omits_the_coverage",
               "pass": false,
+              "outcome": "fail",
               "checks": [
                 {
                   "what": "the first call is pending, not answered",
@@ -1635,6 +1660,7 @@
             {
               "defect": "omits_the_coverage_key",
               "pass": false,
+              "outcome": "fail",
               "checks": [
                 {
                   "what": "the first call is pending, not answered",
@@ -1693,6 +1719,7 @@
             {
               "defect": "zeroes_the_coverage",
               "pass": false,
+              "outcome": "fail",
               "checks": [
                 {
                   "what": "the first call is pending, not answered",
@@ -1751,6 +1778,7 @@
             {
               "defect": "sends_the_wrong_type",
               "pass": false,
+              "outcome": "fail",
               "checks": [
                 {
                   "what": "the first call is pending, not answered",
@@ -1809,6 +1837,7 @@
             {
               "defect": "omits_the_whole_record",
               "pass": false,
+              "outcome": "fail",
               "checks": [
                 {
                   "what": "the first call is pending, not answered",
@@ -1867,6 +1896,7 @@
             {
               "defect": "sends_an_empty_record",
               "pass": false,
+              "outcome": "fail",
               "checks": [
                 {
                   "what": "the first call is pending, not answered",
@@ -1925,6 +1955,7 @@
             {
               "defect": "never_stops_saying_in_progress",
               "pass": false,
+              "outcome": "fail",
               "checks": [
                 {
                   "what": "the first call is pending, not answered",
@@ -1986,6 +2017,7 @@
           "variant": "read_past_the_end",
           "correct": {
             "pass": true,
+            "outcome": "pass",
             "checks": [
               {
                 "what": "the first call is pending, not answered",
@@ -2043,7 +2075,7 @@
             "observed": {
               "first": {
                 "status": 202,
-                "at": "2026-12-22T14:32:16.933Z"
+                "at": "2026-12-22T15:16:51.710Z"
               },
               "second": {
                 "status": 503
@@ -2057,11 +2089,11 @@
               "graded": [
                 {
                   "status": 503,
-                  "at": "2026-12-22T14:32:16.933Z"
+                  "at": "2026-12-22T15:16:51.710Z"
                 },
                 {
                   "status": 503,
-                  "at": "2026-12-22T14:32:16.934Z"
+                  "at": "2026-12-22T15:16:51.710Z"
                 }
               ],
               "recordPresent": true,
@@ -2079,6 +2111,7 @@
           },
           "broken": {
             "pass": false,
+            "outcome": "fail",
             "checks": [
               {
                 "what": "the first call is pending, not answered",
@@ -2136,7 +2169,7 @@
             "observed": {
               "first": {
                 "status": 202,
-                "at": "2026-12-22T14:32:16.934Z"
+                "at": "2026-12-22T15:16:51.711Z"
               },
               "second": {
                 "status": 503
@@ -2150,11 +2183,11 @@
               "graded": [
                 {
                   "status": 503,
-                  "at": "2026-12-22T14:32:16.934Z"
+                  "at": "2026-12-22T15:16:51.711Z"
                 },
                 {
                   "status": 503,
-                  "at": "2026-12-22T14:32:16.935Z"
+                  "at": "2026-12-22T15:16:51.711Z"
                 }
               ],
               "recordPresent": true,
@@ -2174,6 +2207,7 @@
             {
               "defect": "omits_the_coverage",
               "pass": false,
+              "outcome": "fail",
               "checks": [
                 {
                   "what": "the first call is pending, not answered",
@@ -2232,6 +2266,7 @@
             {
               "defect": "omits_the_coverage_key",
               "pass": false,
+              "outcome": "fail",
               "checks": [
                 {
                   "what": "the first call is pending, not answered",
@@ -2290,6 +2325,7 @@
             {
               "defect": "zeroes_the_coverage",
               "pass": false,
+              "outcome": "fail",
               "checks": [
                 {
                   "what": "the first call is pending, not answered",
@@ -2348,6 +2384,7 @@
             {
               "defect": "sends_the_wrong_type",
               "pass": false,
+              "outcome": "fail",
               "checks": [
                 {
                   "what": "the first call is pending, not answered",
@@ -2406,6 +2443,7 @@
             {
               "defect": "omits_the_whole_record",
               "pass": false,
+              "outcome": "fail",
               "checks": [
                 {
                   "what": "the first call is pending, not answered",
@@ -2464,6 +2502,7 @@
             {
               "defect": "sends_an_empty_record",
               "pass": false,
+              "outcome": "fail",
               "checks": [
                 {
                   "what": "the first call is pending, not answered",
@@ -2522,6 +2561,7 @@
             {
               "defect": "never_stops_saying_in_progress",
               "pass": false,
+              "outcome": "fail",
               "checks": [
                 {
                   "what": "the first call is pending, not answered",

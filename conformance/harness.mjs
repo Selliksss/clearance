@@ -114,10 +114,25 @@ const safeJson = (text) => {
   }
 };
 
-const verdict = (checks) => ({
-  pass: checks.every(([, ok]) => ok),
-  checks: checks.map(([what, ok]) => ({ what, ok })),
-});
+/**
+ * A row's outcome is pass, fail, or undecided. `undecided` is for a question the
+ * run could not put: a server that declares a wait and gives no terminal answer
+ * inside the declared limit has not failed the row and has not passed it, and
+ * calling it either would be a claim the run cannot support. It is a third
+ * outcome rather than a failure because a run cut short is a fact about the
+ * limit, and reporting it as a failure would be reporting the harness's patience
+ * as the server's defect. `pass` stays false for it, so nothing that reads only
+ * `pass` counts an undecided run as a pass.
+ */
+const verdict = (checks, undecided = null) => {
+  const all = checks.every(([, ok]) => ok);
+  return {
+    outcome: undecided !== null ? "undecided" : all ? "pass" : "fail",
+    undecided,
+    pass: undecided === null && all,
+    checks: checks.map(([what, ok]) => ({ what, ok })),
+  };
+};
 
 /**
  * What a subject is expected to answer, per implementation under test.
@@ -157,6 +172,19 @@ export const PROFILES = {
      * state", which is a fact about the server and not a missing answer.
      */
     inProgressStatus: null,
+    /**
+     * Cases 5 and 6: how the case is allowed to ask. `retryEverySeconds` is the
+     * gap between two graded retries, and it is the server's fact rather than
+     * the client's patience: `verify402` starts at most one new check every 30 s,
+     * so two retries sent back to back are answered from the SAME check, and a
+     * row comparing them fails a correct server for the client's haste. The
+     * reference starts a check on every call, so it declares no gap.
+     * `retryLimitSeconds` is how long the case will wait for a terminal answer
+     * before reporting the run as undecided rather than as a failure. `null`
+     * means the harness's own attempt cap is the only bound.
+     */
+    retryEverySeconds: 0,
+    retryLimitSeconds: null,
     /**
      * Cases 5 and 6: the chain read on `/unreadable` settles nothing, so the
      * correct count is zero. An implementation whose read does settle reports 1
@@ -330,17 +358,36 @@ const IN_PROGRESS_WARMUP_CAP = 40;
  * answers are kept with their times so the row can report the wait instead of
  * grading it away: a server that sits in `409` for ten minutes before answering
  * `503` must not grade the same as one that gives up at once.
+ *
+ * Both gaps come from the profile because both are the server's facts. A server
+ * that starts at most one new check every 30 s answers two retries sent back to
+ * back from the SAME check, so a row comparing them fails a correct server for
+ * the client's haste; `retryEverySeconds` is that gap, declared rather than
+ * guessed. A server whose wait is longer than the run is allowed to last never
+ * gives a terminal answer here, and then `graded` comes back empty and the judge
+ * reports undecided rather than failure, because a run cut short is a fact about
+ * the limit and not about the server.
  */
 async function retryPastProgress({ url, intent, profile, graded }) {
+  const everyMs = Math.max(0, (profile.retryEverySeconds ?? 0) * 1000);
+  const limitMs =
+    profile.retryLimitSeconds === null || profile.retryLimitSeconds === undefined
+      ? null
+      : profile.retryLimitSeconds * 1000;
+  const startedAt = Date.now();
   const warmup = [];
+
   for (let i = 0; i < IN_PROGRESS_WARMUP_CAP; i += 1) {
     const answer = await send({ url, intent, sig: "sig-1" });
     if (profile.inProgressStatus !== null && answer.status === profile.inProgressStatus) {
       warmup.push(answer);
+      if (limitMs !== null && Date.now() - startedAt >= limitMs) break;
+      if (everyMs > 0) await delay(everyMs);
       continue;
     }
     const rest = [answer];
     for (let j = 1; j < graded; j += 1) {
+      if (everyMs > 0) await delay(everyMs);
       rest.push(await send({ url, intent, sig: "sig-1" }));
     }
     return { warmup, graded: rest };
@@ -423,7 +470,7 @@ const judgeUnresolvedNotFinal = (o, profile) =>
     ["the check result is named", typeof o.lastCheckResult === "string" && o.lastCheckResult.length > 0],
     ["the paid work is not re-run", o.handlerRuns === 1],
     ["nothing is charged", o.charges === profile.chargesOnUnreadable],
-  ]);
+  ], o.graded.length === 0 ? "no terminal answer within the limit" : null);
 
 // A chain time is a real time, not a symbol. The rule is "at or past the
 // validity end", so the row compares two timestamps and accepts anything at or
@@ -559,7 +606,7 @@ const judgeNotSettledNeedsCoverage = (o, profile) =>
     ],
     ["the paid work is not re-run", o.handlerRuns === 1],
     ["nothing is charged", o.charges === profile.chargesOnUnreadable],
-  ]);
+  ], o.graded.length === 0 ? "no terminal answer within the limit" : null);
 
 export const CASES = [
   {
