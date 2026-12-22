@@ -21,7 +21,7 @@ async function runAgainst(defects, caseDef, variant) {
   const subject = createSubjectServer({ defects, rail });
   await subject.listen();
   try {
-    const observed = await caseDef.run({ subject, rail, retryWith: variant });
+    const observed = await caseDef.run({ subject, rail, retryWith: variant, profile: profileOf(caseDef) });
     return { pass: caseDef.judge(observed, profileOf(caseDef)).pass, observed };
   } finally {
     await subject.close();

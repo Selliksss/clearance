@@ -87,7 +87,17 @@ async function send({ url, path = "/buy", intent, sig }) {
         let text = "";
         res.on("data", (chunk) => (text += chunk));
         res.on("end", () =>
-          resolve({ status: res.statusCode, headers: res.headers, text, json: safeJson(text) }),
+          resolve({
+            status: res.statusCode,
+            headers: res.headers,
+            text,
+            json: safeJson(text),
+            // When the answer arrived. A row that reported only the final
+            // status would say a server which sits in its in-progress answer
+            // for ten minutes grades the same as one that gives up at once,
+            // and the wait is part of what a buyer actually experiences.
+            at: new Date().toISOString(),
+          }),
         );
       },
     );
@@ -137,6 +147,16 @@ export const PROFILES = {
     conflictStatus: 409,
     /** Case 4: the conflict names the epoch that won, so a client can tell which attempt it lost to. */
     conflictNamesWinnerEpoch: true,
+    /**
+     * Cases 5 and 6: the reference answers as soon as it has looked, so it has
+     * no in-progress state and declares none. A server that holds a caller in
+     * `409` for ten minutes before answering `503` declares that status here,
+     * and then the row prints the in-progress answers with their times beside
+     * the graded one instead of grading the wait away. A profile supplies one
+     * value per field, and `null` is the value for "this server has no such
+     * state", which is a fact about the server and not a missing answer.
+     */
+    inProgressStatus: null,
     /**
      * Cases 5 and 6: the chain read on `/unreadable` settles nothing, so the
      * correct count is zero. An implementation whose read does settle reports 1
@@ -294,23 +314,63 @@ const judgeOnePaymentTwoKeys = (o, profile) =>
     ["handlerRuns is 1", o.handlerRuns === 1],
   ]);
 
+/**
+ * How many retries a case will spend waiting for a server that declares an
+ * in-progress state to give a terminal answer. The case does this waiting
+ * rather than an adapter, because an adapter that retried until the server gave
+ * up would be manufacturing the state it then measures. The cap is a fact about
+ * the harness, not about the server: a server that never gives up fails the row
+ * instead of hanging the run, and the row reports how many answers it took.
+ */
+const IN_PROGRESS_WARMUP_CAP = 40;
+
+/**
+ * Send retries until one comes back that is not the profile's in-progress
+ * status, then send `graded` more, and return both groups. The in-progress
+ * answers are kept with their times so the row can report the wait instead of
+ * grading it away: a server that sits in `409` for ten minutes before answering
+ * `503` must not grade the same as one that gives up at once.
+ */
+async function retryPastProgress({ url, intent, profile, graded }) {
+  const warmup = [];
+  for (let i = 0; i < IN_PROGRESS_WARMUP_CAP; i += 1) {
+    const answer = await send({ url, intent, sig: "sig-1" });
+    if (profile.inProgressStatus !== null && answer.status === profile.inProgressStatus) {
+      warmup.push(answer);
+      continue;
+    }
+    const rest = [answer];
+    for (let j = 1; j < graded; j += 1) {
+      rest.push(await send({ url, intent, sig: "sig-1" }));
+    }
+    return { warmup, graded: rest };
+  }
+  return { warmup, graded: [] };
+}
+
+const asRows = (calls) => calls.map((c) => ({ status: c.status, at: c.at }));
+
 /** Case 5: an unresolved payment is not final, and the crossing does not move. */
-async function unresolvedNotFinal({ subject, rail, intent = "intent-5" }) {
+async function unresolvedNotFinal({ subject, rail, profile, intent = "intent-5" }) {
   subject.control.facilitator = "pending_then_unreadable";
 
   const first = await send({ url: subject.url, path: "/buy", intent, sig: "sig-1" });
-  const second = await send({ url: subject.url, path: "/buy", intent, sig: "sig-1" });
-  const third = await send({ url: subject.url, path: "/buy", intent, sig: "sig-1" });
-  const fourth = await send({ url: subject.url, path: "/buy", intent, sig: "sig-1" });
+  const { warmup, graded } = await retryPastProgress({
+    url: subject.url,
+    intent,
+    profile,
+    graded: 3,
+  });
+  const [second, third, fourth] = graded;
 
-  const a = third.json?.unresolved ?? null;
-  const b = fourth.json?.unresolved ?? null;
+  const a = third?.json?.unresolved ?? null;
+  const b = fourth?.json?.unresolved ?? null;
 
   return {
-    first: { status: first.status },
-    second: { status: second.status, unresolvedAt: second.json?.unresolved?.unresolvedAt ?? null },
-    third: { status: third.status, unresolvedAt: a?.unresolvedAt ?? null, lastCheckedAt: a?.lastCheckedAt ?? null, lastCheckNumber: a?.lastCheckNumber ?? null },
-    fourth: { status: fourth.status, unresolvedAt: b?.unresolvedAt ?? null, lastCheckedAt: b?.lastCheckedAt ?? null, lastCheckNumber: b?.lastCheckNumber ?? null },
+    first: { status: first.status, at: first.at },
+    second: { status: second?.status ?? null, unresolvedAt: second?.json?.unresolved?.unresolvedAt ?? null },
+    third: { status: third?.status ?? null, unresolvedAt: a?.unresolvedAt ?? null, lastCheckedAt: a?.lastCheckedAt ?? null, lastCheckNumber: a?.lastCheckNumber ?? null },
+    fourth: { status: fourth?.status ?? null, unresolvedAt: b?.unresolvedAt ?? null, lastCheckedAt: b?.lastCheckedAt ?? null, lastCheckNumber: b?.lastCheckNumber ?? null },
     // A retry is answered from the record and starts a check in the background,
     // so the result of that check lands on the NEXT retry, not on the one that
     // started it. The crossing is a fact and must not move with either. And the
@@ -324,15 +384,39 @@ async function unresolvedNotFinal({ subject, rail, intent = "intent-5" }) {
     lastCheckResult: b?.lastCheckResult ?? null,
     handlerRuns: subject.control.handlerRuns,
     charges: rail.count,
+    // The answers that said the payment was still in flight, with their times,
+    // and how long the server kept the caller waiting. They are printed beside
+    // the graded row rather than folded into it: the wait is part of the answer,
+    // and a server that holds a caller for ten minutes before giving up does not
+    // grade the same as one that gives up at once.
+    inProgress: asRows(warmup),
+    inProgressCount: warmup.length,
+    inProgressSpanMs:
+      warmup.length === 0
+        ? null
+        : warmup.length === 1
+          ? 0
+          : Date.parse(warmup[warmup.length - 1].at) - Date.parse(warmup[0].at),
+    graded: asRows(graded),
   };
 }
 
 const judgeUnresolvedNotFinal = (o, profile) =>
   verdict([
     ["the first call is pending, not answered", o.first.status === profile.firstCallStatus],
-    ["the second call reports unresolved", o.second.status === profile.unresolvedStatus],
-    ["the third call reports unresolved too", o.third.status === profile.unresolvedStatus],
-    ["the fourth call reports unresolved too", o.fourth.status === profile.unresolvedStatus],
+    ["a terminal answer is given at all", o.graded.length > 0],
+    ["no graded answer is still in progress", o.graded.every((c) => c.status !== profile.inProgressStatus)],
+    [
+      "every graded answer reports unresolved",
+      o.graded.length > 0 && o.graded.every((c) => c.status === profile.unresolvedStatus),
+    ],
+    // A profile that declares an in-progress state has to have been held in it
+    // at least once, or the state it declares was never exercised and the row
+    // is describing a server nobody asked.
+    [
+      "the in-progress state was reached",
+      profile.inProgressStatus === null || o.inProgressCount > 0,
+    ],
     ["the crossing does not move", o.crossingMoved === false],
     ["the last-check timestamp does move", o.lastCheckedMoved === true],
     ["the answer names a later check", o.checkAdvanced === true],
@@ -375,14 +459,21 @@ const coverageAgainstEnd = (coverage, validBefore) => {
 };
 
 /** Case 6: `not_settled` is a claim about a search, so it carries its coverage. */
-async function notSettledNeedsCoverage({ subject, rail, intent = "intent-6" }) {
+async function notSettledNeedsCoverage({ subject, rail, profile, intent = "intent-6" }) {
   subject.control.facilitator = "pending_then_not_settled";
 
   const first = await send({ url: subject.url, path: "/buy", intent, sig: "sig-1" });
-  const second = await send({ url: subject.url, path: "/buy", intent, sig: "sig-1" });
-  const third = await send({ url: subject.url, path: "/buy", intent, sig: "sig-1" });
+  // The graded retries begin at the first terminal answer, and the waiting is
+  // done here rather than by an adapter, for the reason case 5 gives.
+  const { warmup, graded } = await retryPastProgress({
+    url: subject.url,
+    intent,
+    profile,
+    graded: 2,
+  });
+  const [second, third] = graded;
 
-  const record = third.json?.unresolved ?? second.json?.unresolved ?? null;
+  const record = third?.json?.unresolved ?? second?.json?.unresolved ?? null;
 
   // The harm this case is for is not the label and not the exact boundary. It is
   // a second payment invited while the search that would settle the first one is
@@ -392,9 +483,21 @@ async function notSettledNeedsCoverage({ subject, rail, intent = "intent-6" }) {
   const fresh = await send({ url: subject.url, path: "/buy", intent, sig: "sig-2" });
 
   return {
-    first: { status: first.status },
-    second: { status: second.status },
-    third: { status: third.status },
+    first: { status: first.status, at: first.at },
+    second: { status: second?.status ?? null },
+    third: { status: third?.status ?? null },
+    // The answers that said the payment was still in flight, with their times,
+    // and how long the server kept the caller waiting. Printed beside the graded
+    // row rather than folded into it, for the reason case 5 gives.
+    inProgress: asRows(warmup),
+    inProgressCount: warmup.length,
+    inProgressSpanMs:
+      warmup.length === 0
+        ? null
+        : warmup.length === 1
+          ? 0
+          : Date.parse(warmup[warmup.length - 1].at) - Date.parse(warmup[0].at),
+    graded: asRows(graded),
     // Three different failures, and they should fail as three: an absent row,
     // an empty row, and a present-but-unreadable row are not one bucket.
     recordPresent: record !== null,
@@ -428,8 +531,16 @@ async function notSettledNeedsCoverage({ subject, rail, intent = "intent-6" }) {
 const judgeNotSettledNeedsCoverage = (o, profile) =>
   verdict([
     ["the first call is pending, not answered", o.first.status === profile.firstCallStatus],
-    ["the payment is reported unresolved", o.second.status === profile.unresolvedStatus],
-    ["it stays unresolved", o.third.status === profile.unresolvedStatus],
+    ["a terminal answer is given at all", o.graded.length > 0],
+    ["no graded answer is still in progress", o.graded.every((c) => c.status !== profile.inProgressStatus)],
+    [
+      "every graded answer reports unresolved",
+      o.graded.length > 0 && o.graded.every((c) => c.status === profile.unresolvedStatus),
+    ],
+    [
+      "the in-progress state was reached",
+      profile.inProgressStatus === null || o.inProgressCount > 0,
+    ],
     ["the record is there at all", o.recordPresent === true],
     ["the record carries the fields it is for", o.recordCarriesItsFields === true],
     ["a coverage value is a chain time, not a coerced number", o.coverageType !== "number"],
@@ -482,6 +593,7 @@ export const CASES = [
   {
     case: "unresolved_is_not_final",
     defect: "rewrites_the_crossing",
+    defects: ["rewrites_the_crossing", "never_stops_saying_in_progress"],
     variants: ["check_twice"],
     run: unresolvedNotFinal,
     judge: judgeUnresolvedNotFinal,
@@ -497,6 +609,7 @@ export const CASES = [
       "sends_the_wrong_type",
       "omits_the_whole_record",
       "sends_an_empty_record",
+      "never_stops_saying_in_progress",
     ],
     variants: ["read_short_and_hold", "read_short_then_long", "read_past_the_end"],
     run: notSettledNeedsCoverage,

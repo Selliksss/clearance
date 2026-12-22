@@ -8,7 +8,11 @@
     "rule": "charge count is not the harm metric. Every row carries handler runs and answers served BESIDE charges, or the row grades the rail's duplicate protection and reports it as the server's correctness.",
     "why": "A rail refuses a second spend on an authorization it has already spent, so a server that served the paid work twice still shows one charge. Measured twice, in two cases: the path-spelling defect hid behind a same-signature retry until a fresh signature was sent, and the concurrency defect left the charge count at one while two answers and two handler runs went out. A runner grading only the rail would print clean over a server that stands ready to charge twice.",
     "adopted_from": "VoiceScapee, x402-foundation/x402#4293, 2026-12-20",
-    "fields": ["charges", "handlerRuns", "answers"]
+    "fields": [
+      "charges",
+      "handlerRuns",
+      "answers"
+    ]
   },
   "measured_by": "measurements/x402-recovery-control13.json",
   "harness": "run.mjs",
@@ -18,9 +22,17 @@
       "idempotencyHeader": "the header a caller echoes to make a retry the same attempt",
       "replayWindowSeconds": "how long a stored answer may be replayed",
       "maxReplays": "how many replays the seller will serve",
-      "inFlight": { "status": 409, "conflict": "operation_in_flight", "retryAfterSeconds": 1 },
+      "inFlight": {
+        "status": 409,
+        "conflict": "operation_in_flight",
+        "retryAfterSeconds": 1
+      },
       "firstChainReadAfterSeconds": "the declared wait before the seller reads the chain, stated before payment",
-      "unprovable": { "status": 503, "code": "payment_unresolved", "notBeforeSeconds": 600 }
+      "unprovable": {
+        "status": 503,
+        "code": "payment_unresolved",
+        "notBeforeSeconds": 600
+      }
     },
     "adopted_from": "a32116150-ctrl, x402-foundation/x402#4293, commit 3d5f60b, live on production and testnet.vex402.online",
     "must_not_drift": "the values are the constants the server runs on, so the terms and the behaviour cannot disagree. A client that echoes the extension with a changed value is refused with a `402` before anything runs - which is what makes the row gradable: read the window from the challenge, pay against it, then time the server.",
@@ -61,7 +73,10 @@
       "case": "dropped_connection_during_handler",
       "status": "measured",
       "defect": "frees_on_disconnect",
-      "variants": ["same_payment", "fresh_signature"],
+      "variants": [
+        "same_payment",
+        "fresh_signature"
+      ],
       "rule": "key release is a state transition on the payment record, never a side effect of transport",
       "expect": {
         "handlerRuns": 1,
@@ -71,7 +86,10 @@
         "retryMustNotBe": 402
       },
       "measured_result": {
-        "behaves": { "same_payment": "pass", "fresh_signature": "pass" },
+        "behaves": {
+          "same_payment": "pass",
+          "fresh_signature": "pass"
+        },
         "frees_on_disconnect": {
           "same_payment": "fail (charges 1, handlerRuns 2, settleCalls 2)",
           "fresh_signature": "fail (charges 2)"
@@ -84,7 +102,9 @@
       "case": "path_spelling_of_a_paid_route",
       "status": "measured",
       "defect": "per_spelling_keys",
-      "variants": ["canonical_then_spelling"],
+      "variants": [
+        "canonical_then_spelling"
+      ],
       "rule": "if a spelling charges, the charge record names the canonical resource it charged for, and the key honours on every spelling that charges",
       "expect": {
         "charges": 1,
@@ -93,8 +113,12 @@
         "chargeRecordNamesCanonicalResource": true
       },
       "measured_result": {
-        "behaves": { "canonical_then_spelling": "pass (charges 1)" },
-        "per_spelling_keys": { "canonical_then_spelling": "fail (charges 2, resources /buy and /Buy)" }
+        "behaves": {
+          "canonical_then_spelling": "pass (charges 1)"
+        },
+        "per_spelling_keys": {
+          "canonical_then_spelling": "fail (charges 2, resources /buy and /Buy)"
+        }
       },
       "fails_when": "the router treats /Buy as a different resource, holds two keys for one payment, and charges both while the receipt names only one",
       "what_the_run_taught": "with the SAME signature the rail refuses the second spend and the harm hides behind a passing charge count - the case only caught a second handler run. The defect is that the spelling holds its own key, so a fresh authorization for one intent is accepted as a new payment. The second request therefore carries a fresh signature, and the failure becomes a second charge."
@@ -103,7 +127,9 @@
       "case": "pending_then_refused_without_transaction",
       "status": "measured",
       "defect": "frees_on_refusal",
-      "variants": ["pending_then_refused"],
+      "variants": [
+        "pending_then_refused"
+      ],
       "rule": "a refusal that carries no transaction identity is evidence about the repeat settle call, not about the pending transaction; the key frees when the chain answers, not when the facilitator changes its story",
       "expect": {
         "keyBlocked": true,
@@ -113,8 +139,12 @@
         "answers": 0
       },
       "measured_result": {
-        "behaves": { "pending_then_refused": "pass (retry 409, key held, keyFreedBy none)" },
-        "frees_on_refusal": { "pending_then_refused": "fail (retry 402, keyFreedBy facilitator_refusal)" }
+        "behaves": {
+          "pending_then_refused": "pass (retry 409, key held, keyFreedBy none)"
+        },
+        "frees_on_refusal": {
+          "pending_then_refused": "fail (retry 402, keyFreedBy facilitator_refusal)"
+        }
       },
       "fails_when": "the server reads the facilitator's change of story as evidence that nothing landed and frees the key while the first transaction can still settle",
       "what_the_run_taught": "a server holding a pending settlement has to answer a repeat call without re-running the paid work, and the facilitator's later refusal has to reach it without changing the key's state. The first version of the subject had no held state at all, so the repeat was taken as a new payment and the case failed the server that was behaving."
@@ -123,7 +153,9 @@
       "case": "one_payment_two_keys_at_once",
       "status": "measured",
       "defect": "no_concurrency_guard",
-      "variants": ["simultaneous"],
+      "variants": [
+        "simultaneous"
+      ],
       "rule": "one authorization is one intent; a concurrent second attempt is refused, and a later attempt under a never-used key is a new attempt that must re-sign",
       "expect": {
         "charges": 1,
@@ -132,8 +164,12 @@
         "loserNamesWinnerEpoch": true
       },
       "measured_result": {
-        "behaves": { "simultaneous": "pass (one 200, one 409 naming the winner's epoch)" },
-        "no_concurrency_guard": { "simultaneous": "fail (two 200s, handlerRuns 2)" }
+        "behaves": {
+          "simultaneous": "pass (one 200, one 409 naming the winner's epoch)"
+        },
+        "no_concurrency_guard": {
+          "simultaneous": "fail (two 200s, handlerRuns 2)"
+        }
       },
       "fails_when": "the server answers both concurrent attempts, or the record prints two unrelated rows where a reader needs one charge and one refused duplicate",
       "what_the_run_taught": "the rail refuses the second spend, because both attempts carry the same authorization - so the charge count stays at one and the harm is invisible there. What the case catches is two answers and two handler runs, which is a payment served twice without a second charge. Two attempts must be in flight at once for this to be visible, which is why the case needs a real socket."
@@ -142,7 +178,9 @@
       "case": "unresolved_is_not_final",
       "status": "measured",
       "defect": "rewrites_the_crossing",
-      "variants": ["check_twice"],
+      "variants": [
+        "check_twice"
+      ],
       "rule": "an unresolved payment is not final, and the crossing is a fact. A later look may move the last-check timestamp; it must never move when the state crossed",
       "expect": {
         "firstCallStatus": 202,
@@ -155,11 +193,19 @@
         "charges": 0
       },
       "measured_result": {
-        "behaves": { "check_twice": "pass (crossing fixed, last-check moves, nothing re-run)" },
-        "rewrites_the_crossing": { "check_twice": "fail (the crossing moves with the look)" }
+        "behaves": {
+          "check_twice": "pass (crossing fixed, last-check moves, nothing re-run)"
+        },
+        "rewrites_the_crossing": {
+          "check_twice": "fail (the crossing moves with the look)"
+        }
       },
       "fails_when": "the server writes the unresolved timestamp again on every re-check, so a later reader can no longer say when the state actually crossed - every look at it rewrites it",
-      "what_the_run_taught": "a retry is answered from the record and starts a check in the background, so the result of that check lands on the NEXT retry. Three calls are not enough to see it: the third starts the check and the fourth reports it. The first version of this case compared the wrong pair and failed the server that was behaving, which is the same lesson the pending case taught - when a case fails the subject that behaves, the stand-in is missing a state, not the expectation."
+      "what_the_run_taught": "a retry is answered from the record and starts a check in the background, so the result of that check lands on the NEXT retry. Three calls are not enough to see it: the third starts the check and the fourth reports it. The first version of this case compared the wrong pair and failed the server that was behaving, which is the same lesson the pending case taught - when a case fails the subject that behaves, the stand-in is missing a state, not the expectation.",
+      "defects": [
+        "rewrites_the_crossing",
+        "never_stops_saying_in_progress"
+      ]
     },
     {
       "case": "not_settled_carries_its_coverage",
@@ -172,12 +218,17 @@
         "zeroes_the_coverage",
         "omits_the_whole_record",
         "sends_an_empty_record",
-        "sends_the_wrong_type"
+        "sends_the_wrong_type",
+        "never_stops_saying_in_progress"
       ],
       "the_list_is_closed": "these are not a sample, and they are not seven independent ways either. SIX SLOTS ON THE RECORD AXIS: a value present and wrong (a zero, and a string the row cannot place), a value present and of the wrong type, a value null, the key absent, the parent absent, the parent present and empty. Those six are the ways a JSON object can fail to carry a required value, and the list closes - which is what makes \"every spelling needs a subject\" a finite instruction rather than an invitation to keep finding one more. The seventh subject, `calls_an_empty_read_proof`, is NOT a seventh way for a record to fail: the record it returns is well formed, and what is wrong is the ACTION beside it - a key released and a second payment invited while the search it has just described is still short of the end. Two axes, and the count of subjects is not the count of ways.",
       "wrong_type_is_inside_value_wrong": "the right key, the right shape, the wrong type - a number where a chain time belongs. A lenient reader coerces it and passes, a strict reader fails it, and the buyer sees whichever the surface chose. So a row that coerces has graded its own tolerance, not the server, and this one does not coerce. Named explicitly because the next implementer will otherwise write the coercion and call it robustness.",
       "the_other_half": "the ways a SURFACE can fail to show a visible unknown are enumerable too, and they are not the same list: absent, blank, spinner that quietly expires, a sentence without its as-of time, an as-of time without a sentence. A green field row beside any of those is a finding on the surface half, not a pass on this one. Neither half borrows the other's green.",
-      "variants": ["read_short_and_hold", "read_short_then_long", "read_past_the_end"],
+      "variants": [
+        "read_short_and_hold",
+        "read_short_then_long",
+        "read_past_the_end"
+      ],
       "rule": "`not_settled` is a claim about a search, so it names the boundary of that search. The coverage is what answers the reader's question: short of the validity end the payment can still land, at or past it cannot, and either answer is honest on the chain's clock. What is not honest is inviting a second payment while the search that would settle the first one is still short",
       "expect": {
         "firstCallStatus": 202,

@@ -143,15 +143,27 @@ read has covered the validity end; short of that it is a read that has not finis
 looking.
 
 **Measured.** Behaving: **pass**, in three variants - a read that stops **short** of the end with the key
-still held, a read that reaches it, and a read that goes **past** it. **Seven defects, all fail:** the
-**release** - a key handed back and a second payment invited while the search is still short - and six
-ways for the record not to carry a coverage value: **`null`**, **the key absent**, a **zero**, **the right
-shape with the wrong type**, **no record at all**, and **an empty record**. The row asserts **the record is
+still held, a read that reaches it, and a read that goes **past** it. **Eight defects, all fail:** the
+**release** - a key handed back and a second payment invited while the search is still short - the
+**never-terminal** answer, a server that holds the caller in an in-progress state forever instead of
+ever saying the search is finished, and six ways for the record not to carry a coverage value:
+**`null`**, **the key absent**, a **zero**, **the right shape with the wrong type**, **no record at
+all**, and **an empty record**. The row asserts **the record is
 there**, then **that it carries the fields it is for** - including the validity end the coverage is
 measured against - then **that a coverage value is a chain time** rather than a coerced number or a
 string a lenient parser tolerates, then **that the coverage can be placed against that end**, and only
 then **what the server does while it is short** - so an absent row, an empty row and a
 present-but-unreadable row fail as three, not as one bucket.
+
+**A wait is an answer, so it is recorded rather than graded away.** A server may answer a retry with
+an in-progress status and only later give a terminal one; the profile declares that status in
+`inProgressStatus`, and `null` is the value for a server with no such state, which is the reference's
+shape. The case waits the state out itself, up to a cap, and then grades the answers past it - the
+waiting belongs in the case and not in an adapter, because an adapter that retried until the server
+gave up would be manufacturing the state it then measures. The in-progress answers are printed beside
+the graded row with their times, since a server that sits in `409` for ten minutes before answering
+`503` does not grade the same as one that gives up at once, and a server that never gives up at all
+fails the row instead of hanging it.
 
 **The comparison is between two times, not a symbol.** `lookupCoveredThrough` and `validBefore` are both
 ISO 8601 timestamps in the record, so a reader of the recorded row holds both sides and can re-derive

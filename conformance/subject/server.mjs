@@ -235,6 +235,16 @@ export function createSubjectServer({ defects = [], rail, variant = null, declar
       if (again.outcome === "unreadable" || again.outcome === "not_settled") {
         // The chain was read, or could not be read. Either way the payment is
         // unresolved, and it is not final: a later check may still answer.
+        //
+        // A server can also answer this by never giving a terminal answer at
+        // all, holding the caller in an in-progress state that a client is
+        // supposed to wait out. That is a real shape and not a worse one on its
+        // face, so it gets its own defect: what the row grades is whether a
+        // terminal answer ever comes, and a server that only ever says "still
+        // working" fails that without ever saying anything false.
+        if (has("never_stops_saying_in_progress")) {
+          return send(409, { code: "payment_in_progress", intent, attempt: tick() });
+        }
         const result = control.facilitator === "pending_then_not_settled" ? "not_settled" : "unreadable";
         record.state = "unresolved";
         record.stagedAt = tick();
