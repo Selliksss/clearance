@@ -238,6 +238,36 @@ npm run show    # print every run without writing
 does. A measurement file that can drift is a claim, not a result. CI runs the same
 command on every push.
 
+## One profile per implementation
+
+A case names **one question**. A profile names the **answers a particular
+implementation gives** to it, and the two are kept apart on purpose. The values
+in `PROFILES.reference` in `harness.mjs` were written for `subject/server.mjs`
+with no defects, and a row that hard-codes them grades that one subject and
+calls the result conformance. A real server that answers differently, and says
+so, is a second profile rather than a failure.
+
+The fields a profile sets are the ones two honest implementations can disagree
+about: the status a paid call returns while the settlement is pending, the
+status an unresolved payment is answered with, the status a concurrent loser is
+told, whether the conflict names the winner's epoch, and whether the chain read
+on `/unreadable` settles anything - so whether the correct charge count is 0 or
+1.
+
+**A profile may not become vaguer.** Every field is still a single expected
+value, so a defect that produces a different one still fails. A profile that
+accepted "0 or 1" where one implementation settles nothing and another settles
+once would be grading the row's tolerance instead of the server, and that is the
+failure this set exists to avoid. The reference values are unchanged from what
+the cases were written against, so the recorded measurement still describes the
+same behaviour.
+
+**The reference profile is the only one in this repository.** The mechanism
+exists so that a remote implementation can declare its own when the harness is
+pointed at it. Until a subject exercises a second profile, adding one would be a
+declaration with nothing behind it, and an assertion no subject exercises is a
+description, not a test.
+
 ## The subjects
 
 `subject/server.mjs` is a minimal paid server with named defects -

@@ -8,15 +8,16 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { createRail } from "./subject/rail.mjs";
 import { createSubjectServer } from "./subject/server.mjs";
-import { CASES } from "./harness.mjs";
+import { CASES, profileOf } from "./harness.mjs";
 
 async function runAgainst(defects, caseDef, variant) {
+  const profile = profileOf(caseDef);
   const rail = createRail();
   const subject = createSubjectServer({ defects, rail, variant });
   await subject.listen();
   try {
     const observed = await caseDef.run({ subject, rail, retryWith: variant });
-    return { defects, variant, observed, verdict: caseDef.judge(observed) };
+    return { defects, variant, observed, verdict: caseDef.judge(observed, profile) };
   } finally {
     await subject.close();
   }

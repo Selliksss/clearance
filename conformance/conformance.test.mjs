@@ -12,7 +12,7 @@ import { readFileSync } from "node:fs";
 
 import { createRail } from "./subject/rail.mjs";
 import { createSubjectServer } from "./subject/server.mjs";
-import { CASES } from "./harness.mjs";
+import { CASES, profileOf } from "./harness.mjs";
 
 const MEASUREMENT = new URL("./measurements/x402-recovery-control13.json", import.meta.url);
 
@@ -22,7 +22,7 @@ async function runAgainst(defects, caseDef, variant) {
   await subject.listen();
   try {
     const observed = await caseDef.run({ subject, rail, retryWith: variant });
-    return { pass: caseDef.judge(observed).pass, observed };
+    return { pass: caseDef.judge(observed, profileOf(caseDef)).pass, observed };
   } finally {
     await subject.close();
   }

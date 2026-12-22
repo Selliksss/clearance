@@ -1,6 +1,6 @@
 {
   "set": "x402-recovery",
-  "measured_at": "2026-12-21T12:51:41.874Z",
+  "measured_at": "2026-12-22T02:01:24.326Z",
   "harness": "conformance/run.mjs",
   "cases": [
     {
@@ -445,11 +445,11 @@
                 "ok": true
               },
               {
-                "what": "the loser gets 409",
+                "what": "the loser is told the payment is in use",
                 "ok": true
               },
               {
-                "what": "the loser names the winner's epoch",
+                "what": "the loser's answer about the winner matches this profile",
                 "ok": true
               },
               {
@@ -482,11 +482,11 @@
                 "ok": false
               },
               {
-                "what": "the loser gets 409",
+                "what": "the loser is told the payment is in use",
                 "ok": false
               },
               {
-                "what": "the loser names the winner's epoch",
+                "what": "the loser's answer about the winner matches this profile",
                 "ok": false
               },
               {

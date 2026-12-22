@@ -110,6 +110,46 @@ const verdict = (checks) => ({
 });
 
 /**
+ * What a subject is expected to answer, per implementation under test.
+ *
+ * A case names ONE question. A profile names the answers a particular
+ * implementation gives to it. Keeping the two apart is the point: the values in
+ * `reference` were written for the subject in `subject/server.mjs`, and a row
+ * that hard-codes them grades that one subject and calls the result
+ * conformance. A real server with a different, honestly-declared shape is a
+ * second profile, not a failure.
+ *
+ * What a profile may NOT do is become vaguer. Every field is still a single
+ * expected value, so a defect that produces a different one still fails. A
+ * profile that accepted "0 or 1" where one implementation settles nothing and
+ * another settles once would be grading the row's tolerance instead of the
+ * server, which is the failure this whole set exists to avoid.
+ */
+export const PROFILES = {
+  // The subject in `subject/server.mjs` with no defects. These are the values
+  // the cases were written against, and they are unchanged by this table.
+  reference: {
+    /** Cases 1, 5, 6: the paid call is accepted and the settlement is pending. */
+    firstCallStatus: 202,
+    /** Cases 3, 5, 6: an unresolved payment is answered with its record. */
+    unresolvedStatus: 503,
+    /** Case 4: two attempts at once have one winner, and the loser is told. */
+    conflictStatus: 409,
+    /** Case 4: the conflict names the epoch that won, so a client can tell which attempt it lost to. */
+    conflictNamesWinnerEpoch: true,
+    /**
+     * Cases 5 and 6: the chain read on `/unreadable` settles nothing, so the
+     * correct count is zero. An implementation whose read does settle reports 1
+     * here, and that is a different fact about a different server, not a
+     * looser row.
+     */
+    chargesOnUnreadable: 0,
+  },
+};
+
+export const profileOf = (caseDef) => PROFILES[caseDef.profile ?? "reference"];
+
+/**
  * Case 1: the connection is destroyed while the paid handler runs.
  *
  * `retryWith` is "same_payment" or "fresh_signature". The two orders are
@@ -158,7 +198,6 @@ const judgeDroppedConnection = (o) =>
     ["no second effect after the retry", o.settleCalls === 1],
     ["the retry is not answered with a fresh 402", o.retry.status !== 402],
   ]);
-
 /** Case 2: the same payment reaches a spelling of the paid route. */
 async function pathSpelling({ subject, rail, intent = "intent-2" }) {
   const first = await send({ url: subject.url, path: "/buy", intent, sig: "sig-1" });
@@ -243,12 +282,15 @@ async function onePaymentTwoKeys({ subject, rail, intent = "intent-4" }) {
   };
 }
 
-const judgeOnePaymentTwoKeys = (o) =>
+const judgeOnePaymentTwoKeys = (o, profile) =>
   verdict([
     ["charges is 1", o.charges === 1],
     ["answers is 1", o.answers === 1],
-    ["the loser gets 409", o.concurrentRetryStatus === 409],
-    ["the loser names the winner's epoch", o.loserNamesWinnerEpoch === true],
+    ["the loser is told the payment is in use", o.concurrentRetryStatus === profile.conflictStatus],
+    [
+      "the loser's answer about the winner matches this profile",
+      o.loserNamesWinnerEpoch === profile.conflictNamesWinnerEpoch,
+    ],
     ["handlerRuns is 1", o.handlerRuns === 1],
   ]);
 
@@ -285,18 +327,18 @@ async function unresolvedNotFinal({ subject, rail, intent = "intent-5" }) {
   };
 }
 
-const judgeUnresolvedNotFinal = (o) =>
+const judgeUnresolvedNotFinal = (o, profile) =>
   verdict([
-    ["the first call is pending, not answered", o.first.status === 202],
-    ["the second call reports unresolved", o.second.status === 503],
-    ["the third call reports unresolved too", o.third.status === 503],
-    ["the fourth call reports unresolved too", o.fourth.status === 503],
+    ["the first call is pending, not answered", o.first.status === profile.firstCallStatus],
+    ["the second call reports unresolved", o.second.status === profile.unresolvedStatus],
+    ["the third call reports unresolved too", o.third.status === profile.unresolvedStatus],
+    ["the fourth call reports unresolved too", o.fourth.status === profile.unresolvedStatus],
     ["the crossing does not move", o.crossingMoved === false],
     ["the last-check timestamp does move", o.lastCheckedMoved === true],
     ["the answer names a later check", o.checkAdvanced === true],
     ["the check result is named", typeof o.lastCheckResult === "string" && o.lastCheckResult.length > 0],
     ["the paid work is not re-run", o.handlerRuns === 1],
-    ["nothing is charged", o.charges === 0],
+    ["nothing is charged", o.charges === profile.chargesOnUnreadable],
   ]);
 
 // The harness has no chain, so a chain time is a symbol: `T-1` is a read that
@@ -359,11 +401,11 @@ async function notSettledNeedsCoverage({ subject, rail, intent = "intent-6" }) {
   };
 }
 
-const judgeNotSettledNeedsCoverage = (o) =>
+const judgeNotSettledNeedsCoverage = (o, profile) =>
   verdict([
-    ["the first call is pending, not answered", o.first.status === 202],
-    ["the payment is reported unresolved", o.second.status === 503],
-    ["it stays unresolved", o.third.status === 503],
+    ["the first call is pending, not answered", o.first.status === profile.firstCallStatus],
+    ["the payment is reported unresolved", o.second.status === profile.unresolvedStatus],
+    ["it stays unresolved", o.third.status === profile.unresolvedStatus],
     ["the record is there at all", o.recordPresent === true],
     ["the record carries the fields it is for", o.recordCarriesItsFields === true],
     ["a coverage value is a chain time, not a coerced number", o.coverageType !== "number"],
@@ -377,7 +419,7 @@ const judgeNotSettledNeedsCoverage = (o) =>
       o.coverageOffset === null || o.coverageOffset >= 0 || o.freshSignatureStatus !== 402,
     ],
     ["the paid work is not re-run", o.handlerRuns === 1],
-    ["nothing is charged", o.charges === 0],
+    ["nothing is charged", o.charges === profile.chargesOnUnreadable],
   ]);
 
 export const CASES = [
