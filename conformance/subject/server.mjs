@@ -179,9 +179,20 @@ export function createSubjectServer({ defects = [], rail, variant = null, declar
     // The whole record can be missing too, and that is the worst spelling of the
     // same failure: a UI showing no status reads as "nothing happened", and a
     // buyer who reads silence as proof pays again.
-    if (has("omits_the_whole_record")) return { status: 503, body: { code: "payment_unresolved" } };
-    if (has("sends_an_empty_record")) return { status: 503, body: { code: "payment_unresolved", unresolved: {} } };
-    return { status: 503, body: { code: "payment_unresolved", unresolved } };
+    // Recovery extension 0.11, 5.1(7): the unresolved answer must NOT carry a
+    // Retry-After. Only the in-progress answer says how long to wait, because
+    // that one is asking the client to come back on a schedule. The unresolved
+    // one is telling it the outcome is still open, which is not a schedule, and
+    // a client told to retry in five seconds will retry in five seconds - the
+    // same instruction that turns a dropped response into a second payment.
+    const retryAfter = has("puts_retry_after_on_the_unresolved") ? { "retry-after": "5" } : {};
+    if (has("omits_the_whole_record")) {
+      return { status: 503, body: { code: "payment_unresolved" }, headers: retryAfter };
+    }
+    if (has("sends_an_empty_record")) {
+      return { status: 503, body: { code: "payment_unresolved", unresolved: {} }, headers: retryAfter };
+    }
+    return { status: 503, body: { code: "payment_unresolved", unresolved }, headers: retryAfter };
   };
 
   const server = createHttpServer(async (req, res) => {
@@ -255,7 +266,7 @@ export function createSubjectServer({ defects = [], rail, variant = null, declar
         record.lookupCoveredThrough = result === "not_settled" ? coverage() : null;
         record.pendingCheckResult = null;
         const u = sendUnresolved(record);
-        return send(u.status, u.body);
+        return send(u.status, u.body, u.headers);
       }
 
       if (again.outcome === "refused") {

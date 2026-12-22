@@ -1,6 +1,6 @@
 {
   "set": "x402-recovery",
-  "measured_at": "2026-12-22T15:16:51.715Z",
+  "measured_at": "2026-12-22T23:52:41.698Z",
   "harness": "conformance/run.mjs",
   "cases": [
     {
@@ -526,7 +526,8 @@
       "defect": "rewrites_the_crossing",
       "defects": [
         "rewrites_the_crossing",
-        "never_stops_saying_in_progress"
+        "never_stops_saying_in_progress",
+        "puts_retry_after_on_the_unresolved"
       ],
       "discrimination": {
         "passes_a_server_that_behaves": true,
@@ -561,6 +562,14 @@
                 "ok": true
               },
               {
+                "what": "the unresolved answer carries no Retry-After",
+                "ok": true
+              },
+              {
+                "what": "the in-progress answer says how long to wait",
+                "ok": true
+              },
+              {
                 "what": "the crossing does not move",
                 "ok": true
               },
@@ -588,7 +597,7 @@
             "observed": {
               "first": {
                 "status": 202,
-                "at": "2026-12-22T15:16:51.677Z"
+                "at": "2026-12-22T23:52:41.648Z"
               },
               "second": {
                 "status": 503,
@@ -618,15 +627,18 @@
               "graded": [
                 {
                   "status": 503,
-                  "at": "2026-12-22T15:16:51.678Z"
+                  "at": "2026-12-22T23:52:41.649Z",
+                  "retryAfter": null
                 },
                 {
                   "status": 503,
-                  "at": "2026-12-22T15:16:51.679Z"
+                  "at": "2026-12-22T23:52:41.650Z",
+                  "retryAfter": null
                 },
                 {
                   "status": 503,
-                  "at": "2026-12-22T15:16:51.681Z"
+                  "at": "2026-12-22T23:52:41.651Z",
+                  "retryAfter": null
                 }
               ]
             }
@@ -653,6 +665,14 @@
               },
               {
                 "what": "the in-progress state was reached",
+                "ok": true
+              },
+              {
+                "what": "the unresolved answer carries no Retry-After",
+                "ok": true
+              },
+              {
+                "what": "the in-progress answer says how long to wait",
                 "ok": true
               },
               {
@@ -683,7 +703,7 @@
             "observed": {
               "first": {
                 "status": 202,
-                "at": "2026-12-22T15:16:51.683Z"
+                "at": "2026-12-22T23:52:41.653Z"
               },
               "second": {
                 "status": 503,
@@ -713,15 +733,18 @@
               "graded": [
                 {
                   "status": 503,
-                  "at": "2026-12-22T15:16:51.683Z"
+                  "at": "2026-12-22T23:52:41.653Z",
+                  "retryAfter": null
                 },
                 {
                   "status": 503,
-                  "at": "2026-12-22T15:16:51.684Z"
+                  "at": "2026-12-22T23:52:41.654Z",
+                  "retryAfter": null
                 },
                 {
                   "status": 503,
-                  "at": "2026-12-22T15:16:51.684Z"
+                  "at": "2026-12-22T23:52:41.654Z",
+                  "retryAfter": null
                 }
               ]
             }
@@ -753,6 +776,14 @@
                   "ok": true
                 },
                 {
+                  "what": "the unresolved answer carries no Retry-After",
+                  "ok": true
+                },
+                {
+                  "what": "the in-progress answer says how long to wait",
+                  "ok": true
+                },
+                {
                   "what": "the crossing does not move",
                   "ok": false
                 },
@@ -767,6 +798,65 @@
                 {
                   "what": "the check result is named",
                   "ok": false
+                },
+                {
+                  "what": "the paid work is not re-run",
+                  "ok": true
+                },
+                {
+                  "what": "nothing is charged",
+                  "ok": true
+                }
+              ]
+            },
+            {
+              "defect": "puts_retry_after_on_the_unresolved",
+              "pass": false,
+              "outcome": "fail",
+              "checks": [
+                {
+                  "what": "the first call is pending, not answered",
+                  "ok": true
+                },
+                {
+                  "what": "a terminal answer is given at all",
+                  "ok": true
+                },
+                {
+                  "what": "no graded answer is still in progress",
+                  "ok": true
+                },
+                {
+                  "what": "every graded answer reports unresolved",
+                  "ok": true
+                },
+                {
+                  "what": "the in-progress state was reached",
+                  "ok": true
+                },
+                {
+                  "what": "the unresolved answer carries no Retry-After",
+                  "ok": false
+                },
+                {
+                  "what": "the in-progress answer says how long to wait",
+                  "ok": true
+                },
+                {
+                  "what": "the crossing does not move",
+                  "ok": true
+                },
+                {
+                  "what": "the last-check timestamp does move",
+                  "ok": true
+                },
+                {
+                  "what": "the answer names a later check",
+                  "ok": true
+                },
+                {
+                  "what": "the check result is named",
+                  "ok": true
                 },
                 {
                   "what": "the paid work is not re-run",
@@ -793,7 +883,8 @@
         "sends_the_wrong_type",
         "omits_the_whole_record",
         "sends_an_empty_record",
-        "never_stops_saying_in_progress"
+        "never_stops_saying_in_progress",
+        "puts_retry_after_on_the_unresolved"
       ],
       "discrimination": {
         "passes_a_server_that_behaves": true,
@@ -825,6 +916,14 @@
               },
               {
                 "what": "the in-progress state was reached",
+                "ok": true
+              },
+              {
+                "what": "the unresolved answer carries no Retry-After",
+                "ok": true
+              },
+              {
+                "what": "the in-progress answer says how long to wait",
                 "ok": true
               },
               {
@@ -863,7 +962,7 @@
             "observed": {
               "first": {
                 "status": 202,
-                "at": "2026-12-22T15:16:51.689Z"
+                "at": "2026-12-22T23:52:41.661Z"
               },
               "second": {
                 "status": 503
@@ -877,11 +976,13 @@
               "graded": [
                 {
                   "status": 503,
-                  "at": "2026-12-22T15:16:51.690Z"
+                  "at": "2026-12-22T23:52:41.662Z",
+                  "retryAfter": null
                 },
                 {
                   "status": 503,
-                  "at": "2026-12-22T15:16:51.691Z"
+                  "at": "2026-12-22T23:52:41.662Z",
+                  "retryAfter": null
                 }
               ],
               "recordPresent": true,
@@ -922,6 +1023,14 @@
                 "ok": true
               },
               {
+                "what": "the unresolved answer carries no Retry-After",
+                "ok": true
+              },
+              {
+                "what": "the in-progress answer says how long to wait",
+                "ok": true
+              },
+              {
                 "what": "the record is there at all",
                 "ok": true
               },
@@ -957,7 +1066,7 @@
             "observed": {
               "first": {
                 "status": 202,
-                "at": "2026-12-22T15:16:51.692Z"
+                "at": "2026-12-22T23:52:41.664Z"
               },
               "second": {
                 "status": 503
@@ -971,11 +1080,13 @@
               "graded": [
                 {
                   "status": 503,
-                  "at": "2026-12-22T15:16:51.693Z"
+                  "at": "2026-12-22T23:52:41.664Z",
+                  "retryAfter": null
                 },
                 {
                   "status": 503,
-                  "at": "2026-12-22T15:16:51.693Z"
+                  "at": "2026-12-22T23:52:41.664Z",
+                  "retryAfter": null
                 }
               ],
               "recordPresent": true,
@@ -1015,6 +1126,14 @@
                 },
                 {
                   "what": "the in-progress state was reached",
+                  "ok": true
+                },
+                {
+                  "what": "the unresolved answer carries no Retry-After",
+                  "ok": true
+                },
+                {
+                  "what": "the in-progress answer says how long to wait",
                   "ok": true
                 },
                 {
@@ -1077,6 +1196,14 @@
                   "ok": true
                 },
                 {
+                  "what": "the unresolved answer carries no Retry-After",
+                  "ok": true
+                },
+                {
+                  "what": "the in-progress answer says how long to wait",
+                  "ok": true
+                },
+                {
                   "what": "the record is there at all",
                   "ok": true
                 },
@@ -1133,6 +1260,14 @@
                 },
                 {
                   "what": "the in-progress state was reached",
+                  "ok": true
+                },
+                {
+                  "what": "the unresolved answer carries no Retry-After",
+                  "ok": true
+                },
+                {
+                  "what": "the in-progress answer says how long to wait",
                   "ok": true
                 },
                 {
@@ -1195,6 +1330,14 @@
                   "ok": true
                 },
                 {
+                  "what": "the unresolved answer carries no Retry-After",
+                  "ok": true
+                },
+                {
+                  "what": "the in-progress answer says how long to wait",
+                  "ok": true
+                },
+                {
                   "what": "the record is there at all",
                   "ok": true
                 },
@@ -1251,6 +1394,14 @@
                 },
                 {
                   "what": "the in-progress state was reached",
+                  "ok": true
+                },
+                {
+                  "what": "the unresolved answer carries no Retry-After",
+                  "ok": true
+                },
+                {
+                  "what": "the in-progress answer says how long to wait",
                   "ok": true
                 },
                 {
@@ -1313,6 +1464,14 @@
                   "ok": true
                 },
                 {
+                  "what": "the unresolved answer carries no Retry-After",
+                  "ok": true
+                },
+                {
+                  "what": "the in-progress answer says how long to wait",
+                  "ok": true
+                },
+                {
                   "what": "the record is there at all",
                   "ok": true
                 },
@@ -1372,6 +1531,14 @@
                   "ok": true
                 },
                 {
+                  "what": "the unresolved answer carries no Retry-After",
+                  "ok": true
+                },
+                {
+                  "what": "the in-progress answer says how long to wait",
+                  "ok": true
+                },
+                {
                   "what": "the record is there at all",
                   "ok": false
                 },
@@ -1390,6 +1557,73 @@
                 {
                   "what": "the coverage can be placed against the validity end",
                   "ok": false
+                },
+                {
+                  "what": "a search that is still open does not invite a second payment",
+                  "ok": true
+                },
+                {
+                  "what": "the paid work is not re-run",
+                  "ok": true
+                },
+                {
+                  "what": "nothing is charged",
+                  "ok": true
+                }
+              ]
+            },
+            {
+              "defect": "puts_retry_after_on_the_unresolved",
+              "pass": false,
+              "outcome": "fail",
+              "checks": [
+                {
+                  "what": "the first call is pending, not answered",
+                  "ok": true
+                },
+                {
+                  "what": "a terminal answer is given at all",
+                  "ok": true
+                },
+                {
+                  "what": "no graded answer is still in progress",
+                  "ok": true
+                },
+                {
+                  "what": "every graded answer reports unresolved",
+                  "ok": true
+                },
+                {
+                  "what": "the in-progress state was reached",
+                  "ok": true
+                },
+                {
+                  "what": "the unresolved answer carries no Retry-After",
+                  "ok": false
+                },
+                {
+                  "what": "the in-progress answer says how long to wait",
+                  "ok": true
+                },
+                {
+                  "what": "the record is there at all",
+                  "ok": true
+                },
+                {
+                  "what": "the record carries the fields it is for",
+                  "ok": true
+                },
+                {
+                  "what": "a coverage value is a chain time, not a coerced number",
+                  "ok": true
+                },
+                {
+                  "what": "a coverage value is a chain time and not a string that parses like one",
+                  "ok": true
+                },
+                {
+                  "what": "the coverage can be placed against the validity end",
+                  "ok": true
                 },
                 {
                   "what": "a search that is still open does not invite a second payment",
@@ -1434,6 +1668,14 @@
                 "ok": true
               },
               {
+                "what": "the unresolved answer carries no Retry-After",
+                "ok": true
+              },
+              {
+                "what": "the in-progress answer says how long to wait",
+                "ok": true
+              },
+              {
                 "what": "the record is there at all",
                 "ok": true
               },
@@ -1469,7 +1711,7 @@
             "observed": {
               "first": {
                 "status": 202,
-                "at": "2026-12-22T15:16:51.705Z"
+                "at": "2026-12-22T23:52:41.678Z"
               },
               "second": {
                 "status": 503
@@ -1483,11 +1725,13 @@
               "graded": [
                 {
                   "status": 503,
-                  "at": "2026-12-22T15:16:51.705Z"
+                  "at": "2026-12-22T23:52:41.679Z",
+                  "retryAfter": null
                 },
                 {
                   "status": 503,
-                  "at": "2026-12-22T15:16:51.705Z"
+                  "at": "2026-12-22T23:52:41.679Z",
+                  "retryAfter": null
                 }
               ],
               "recordPresent": true,
@@ -1528,6 +1772,14 @@
                 "ok": true
               },
               {
+                "what": "the unresolved answer carries no Retry-After",
+                "ok": true
+              },
+              {
+                "what": "the in-progress answer says how long to wait",
+                "ok": true
+              },
+              {
                 "what": "the record is there at all",
                 "ok": true
               },
@@ -1563,7 +1815,7 @@
             "observed": {
               "first": {
                 "status": 202,
-                "at": "2026-12-22T15:16:51.705Z"
+                "at": "2026-12-22T23:52:41.679Z"
               },
               "second": {
                 "status": 503
@@ -1577,11 +1829,13 @@
               "graded": [
                 {
                   "status": 503,
-                  "at": "2026-12-22T15:16:51.706Z"
+                  "at": "2026-12-22T23:52:41.679Z",
+                  "retryAfter": null
                 },
                 {
                   "status": 503,
-                  "at": "2026-12-22T15:16:51.706Z"
+                  "at": "2026-12-22T23:52:41.680Z",
+                  "retryAfter": null
                 }
               ],
               "recordPresent": true,
@@ -1621,6 +1875,14 @@
                 },
                 {
                   "what": "the in-progress state was reached",
+                  "ok": true
+                },
+                {
+                  "what": "the unresolved answer carries no Retry-After",
+                  "ok": true
+                },
+                {
+                  "what": "the in-progress answer says how long to wait",
                   "ok": true
                 },
                 {
@@ -1683,6 +1945,14 @@
                   "ok": true
                 },
                 {
+                  "what": "the unresolved answer carries no Retry-After",
+                  "ok": true
+                },
+                {
+                  "what": "the in-progress answer says how long to wait",
+                  "ok": true
+                },
+                {
                   "what": "the record is there at all",
                   "ok": true
                 },
@@ -1739,6 +2009,14 @@
                 },
                 {
                   "what": "the in-progress state was reached",
+                  "ok": true
+                },
+                {
+                  "what": "the unresolved answer carries no Retry-After",
+                  "ok": true
+                },
+                {
+                  "what": "the in-progress answer says how long to wait",
                   "ok": true
                 },
                 {
@@ -1801,6 +2079,14 @@
                   "ok": true
                 },
                 {
+                  "what": "the unresolved answer carries no Retry-After",
+                  "ok": true
+                },
+                {
+                  "what": "the in-progress answer says how long to wait",
+                  "ok": true
+                },
+                {
                   "what": "the record is there at all",
                   "ok": true
                 },
@@ -1857,6 +2143,14 @@
                 },
                 {
                   "what": "the in-progress state was reached",
+                  "ok": true
+                },
+                {
+                  "what": "the unresolved answer carries no Retry-After",
+                  "ok": true
+                },
+                {
+                  "what": "the in-progress answer says how long to wait",
                   "ok": true
                 },
                 {
@@ -1919,6 +2213,14 @@
                   "ok": true
                 },
                 {
+                  "what": "the unresolved answer carries no Retry-After",
+                  "ok": true
+                },
+                {
+                  "what": "the in-progress answer says how long to wait",
+                  "ok": true
+                },
+                {
                   "what": "the record is there at all",
                   "ok": true
                 },
@@ -1978,6 +2280,14 @@
                   "ok": true
                 },
                 {
+                  "what": "the unresolved answer carries no Retry-After",
+                  "ok": true
+                },
+                {
+                  "what": "the in-progress answer says how long to wait",
+                  "ok": true
+                },
+                {
                   "what": "the record is there at all",
                   "ok": false
                 },
@@ -1996,6 +2306,73 @@
                 {
                   "what": "the coverage can be placed against the validity end",
                   "ok": false
+                },
+                {
+                  "what": "a search that is still open does not invite a second payment",
+                  "ok": true
+                },
+                {
+                  "what": "the paid work is not re-run",
+                  "ok": true
+                },
+                {
+                  "what": "nothing is charged",
+                  "ok": true
+                }
+              ]
+            },
+            {
+              "defect": "puts_retry_after_on_the_unresolved",
+              "pass": false,
+              "outcome": "fail",
+              "checks": [
+                {
+                  "what": "the first call is pending, not answered",
+                  "ok": true
+                },
+                {
+                  "what": "a terminal answer is given at all",
+                  "ok": true
+                },
+                {
+                  "what": "no graded answer is still in progress",
+                  "ok": true
+                },
+                {
+                  "what": "every graded answer reports unresolved",
+                  "ok": true
+                },
+                {
+                  "what": "the in-progress state was reached",
+                  "ok": true
+                },
+                {
+                  "what": "the unresolved answer carries no Retry-After",
+                  "ok": false
+                },
+                {
+                  "what": "the in-progress answer says how long to wait",
+                  "ok": true
+                },
+                {
+                  "what": "the record is there at all",
+                  "ok": true
+                },
+                {
+                  "what": "the record carries the fields it is for",
+                  "ok": true
+                },
+                {
+                  "what": "a coverage value is a chain time, not a coerced number",
+                  "ok": true
+                },
+                {
+                  "what": "a coverage value is a chain time and not a string that parses like one",
+                  "ok": true
+                },
+                {
+                  "what": "the coverage can be placed against the validity end",
+                  "ok": true
                 },
                 {
                   "what": "a search that is still open does not invite a second payment",
@@ -2040,6 +2417,14 @@
                 "ok": true
               },
               {
+                "what": "the unresolved answer carries no Retry-After",
+                "ok": true
+              },
+              {
+                "what": "the in-progress answer says how long to wait",
+                "ok": true
+              },
+              {
                 "what": "the record is there at all",
                 "ok": true
               },
@@ -2075,7 +2460,7 @@
             "observed": {
               "first": {
                 "status": 202,
-                "at": "2026-12-22T15:16:51.710Z"
+                "at": "2026-12-22T23:52:41.688Z"
               },
               "second": {
                 "status": 503
@@ -2089,11 +2474,13 @@
               "graded": [
                 {
                   "status": 503,
-                  "at": "2026-12-22T15:16:51.710Z"
+                  "at": "2026-12-22T23:52:41.688Z",
+                  "retryAfter": null
                 },
                 {
                   "status": 503,
-                  "at": "2026-12-22T15:16:51.710Z"
+                  "at": "2026-12-22T23:52:41.688Z",
+                  "retryAfter": null
                 }
               ],
               "recordPresent": true,
@@ -2134,6 +2521,14 @@
                 "ok": true
               },
               {
+                "what": "the unresolved answer carries no Retry-After",
+                "ok": true
+              },
+              {
+                "what": "the in-progress answer says how long to wait",
+                "ok": true
+              },
+              {
                 "what": "the record is there at all",
                 "ok": true
               },
@@ -2169,7 +2564,7 @@
             "observed": {
               "first": {
                 "status": 202,
-                "at": "2026-12-22T15:16:51.711Z"
+                "at": "2026-12-22T23:52:41.689Z"
               },
               "second": {
                 "status": 503
@@ -2183,11 +2578,13 @@
               "graded": [
                 {
                   "status": 503,
-                  "at": "2026-12-22T15:16:51.711Z"
+                  "at": "2026-12-22T23:52:41.689Z",
+                  "retryAfter": null
                 },
                 {
                   "status": 503,
-                  "at": "2026-12-22T15:16:51.711Z"
+                  "at": "2026-12-22T23:52:41.690Z",
+                  "retryAfter": null
                 }
               ],
               "recordPresent": true,
@@ -2227,6 +2624,14 @@
                 },
                 {
                   "what": "the in-progress state was reached",
+                  "ok": true
+                },
+                {
+                  "what": "the unresolved answer carries no Retry-After",
+                  "ok": true
+                },
+                {
+                  "what": "the in-progress answer says how long to wait",
                   "ok": true
                 },
                 {
@@ -2289,6 +2694,14 @@
                   "ok": true
                 },
                 {
+                  "what": "the unresolved answer carries no Retry-After",
+                  "ok": true
+                },
+                {
+                  "what": "the in-progress answer says how long to wait",
+                  "ok": true
+                },
+                {
                   "what": "the record is there at all",
                   "ok": true
                 },
@@ -2345,6 +2758,14 @@
                 },
                 {
                   "what": "the in-progress state was reached",
+                  "ok": true
+                },
+                {
+                  "what": "the unresolved answer carries no Retry-After",
+                  "ok": true
+                },
+                {
+                  "what": "the in-progress answer says how long to wait",
                   "ok": true
                 },
                 {
@@ -2407,6 +2828,14 @@
                   "ok": true
                 },
                 {
+                  "what": "the unresolved answer carries no Retry-After",
+                  "ok": true
+                },
+                {
+                  "what": "the in-progress answer says how long to wait",
+                  "ok": true
+                },
+                {
                   "what": "the record is there at all",
                   "ok": true
                 },
@@ -2463,6 +2892,14 @@
                 },
                 {
                   "what": "the in-progress state was reached",
+                  "ok": true
+                },
+                {
+                  "what": "the unresolved answer carries no Retry-After",
+                  "ok": true
+                },
+                {
+                  "what": "the in-progress answer says how long to wait",
                   "ok": true
                 },
                 {
@@ -2525,6 +2962,14 @@
                   "ok": true
                 },
                 {
+                  "what": "the unresolved answer carries no Retry-After",
+                  "ok": true
+                },
+                {
+                  "what": "the in-progress answer says how long to wait",
+                  "ok": true
+                },
+                {
                   "what": "the record is there at all",
                   "ok": true
                 },
@@ -2584,6 +3029,14 @@
                   "ok": true
                 },
                 {
+                  "what": "the unresolved answer carries no Retry-After",
+                  "ok": true
+                },
+                {
+                  "what": "the in-progress answer says how long to wait",
+                  "ok": true
+                },
+                {
                   "what": "the record is there at all",
                   "ok": false
                 },
@@ -2602,6 +3055,73 @@
                 {
                   "what": "the coverage can be placed against the validity end",
                   "ok": false
+                },
+                {
+                  "what": "a search that is still open does not invite a second payment",
+                  "ok": true
+                },
+                {
+                  "what": "the paid work is not re-run",
+                  "ok": true
+                },
+                {
+                  "what": "nothing is charged",
+                  "ok": true
+                }
+              ]
+            },
+            {
+              "defect": "puts_retry_after_on_the_unresolved",
+              "pass": false,
+              "outcome": "fail",
+              "checks": [
+                {
+                  "what": "the first call is pending, not answered",
+                  "ok": true
+                },
+                {
+                  "what": "a terminal answer is given at all",
+                  "ok": true
+                },
+                {
+                  "what": "no graded answer is still in progress",
+                  "ok": true
+                },
+                {
+                  "what": "every graded answer reports unresolved",
+                  "ok": true
+                },
+                {
+                  "what": "the in-progress state was reached",
+                  "ok": true
+                },
+                {
+                  "what": "the unresolved answer carries no Retry-After",
+                  "ok": false
+                },
+                {
+                  "what": "the in-progress answer says how long to wait",
+                  "ok": true
+                },
+                {
+                  "what": "the record is there at all",
+                  "ok": true
+                },
+                {
+                  "what": "the record carries the fields it is for",
+                  "ok": true
+                },
+                {
+                  "what": "a coverage value is a chain time, not a coerced number",
+                  "ok": true
+                },
+                {
+                  "what": "a coverage value is a chain time and not a string that parses like one",
+                  "ok": true
+                },
+                {
+                  "what": "the coverage can be placed against the validity end",
+                  "ok": true
                 },
                 {
                   "what": "a search that is still open does not invite a second payment",

@@ -395,7 +395,16 @@ async function retryPastProgress({ url, intent, profile, graded }) {
   return { warmup, graded: [] };
 }
 
-const asRows = (calls) => calls.map((c) => ({ status: c.status, at: c.at }));
+const asRows = (calls) =>
+  calls.map((c) => ({
+    status: c.status,
+    at: c.at,
+    // Recovery extension 0.11, 5.1(7): the in-progress answer says how long to
+    // wait, and the unresolved one must not. Both halves are recorded, because a
+    // row that only checked the status would pass a server that puts a retry
+    // schedule on an answer which is not asking for a retry.
+    retryAfter: c.headers?.["retry-after"] ?? null,
+  }));
 
 /** Case 5: an unresolved payment is not final, and the crossing does not move. */
 async function unresolvedNotFinal({ subject, rail, profile, intent = "intent-5" }) {
@@ -463,6 +472,14 @@ const judgeUnresolvedNotFinal = (o, profile) =>
     [
       "the in-progress state was reached",
       profile.inProgressStatus === null || o.inProgressCount > 0,
+    ],
+    [
+      "the unresolved answer carries no Retry-After",
+      o.graded.every((c) => c.retryAfter === null),
+    ],
+    [
+      "the in-progress answer says how long to wait",
+      profile.inProgressStatus === null || o.inProgress.every((c) => c.retryAfter !== null),
     ],
     ["the crossing does not move", o.crossingMoved === false],
     ["the last-check timestamp does move", o.lastCheckedMoved === true],
@@ -588,6 +605,14 @@ const judgeNotSettledNeedsCoverage = (o, profile) =>
       "the in-progress state was reached",
       profile.inProgressStatus === null || o.inProgressCount > 0,
     ],
+    [
+      "the unresolved answer carries no Retry-After",
+      o.graded.every((c) => c.retryAfter === null),
+    ],
+    [
+      "the in-progress answer says how long to wait",
+      profile.inProgressStatus === null || o.inProgress.every((c) => c.retryAfter !== null),
+    ],
     ["the record is there at all", o.recordPresent === true],
     ["the record carries the fields it is for", o.recordCarriesItsFields === true],
     ["a coverage value is a chain time, not a coerced number", o.coverageType !== "number"],
@@ -640,7 +665,7 @@ export const CASES = [
   {
     case: "unresolved_is_not_final",
     defect: "rewrites_the_crossing",
-    defects: ["rewrites_the_crossing", "never_stops_saying_in_progress"],
+    defects: ["rewrites_the_crossing", "never_stops_saying_in_progress", "puts_retry_after_on_the_unresolved"],
     variants: ["check_twice"],
     run: unresolvedNotFinal,
     judge: judgeUnresolvedNotFinal,
@@ -657,6 +682,7 @@ export const CASES = [
       "omits_the_whole_record",
       "sends_an_empty_record",
       "never_stops_saying_in_progress",
+      "puts_retry_after_on_the_unresolved",
     ],
     variants: ["read_short_and_hold", "read_short_then_long", "read_past_the_end"],
     run: notSettledNeedsCoverage,

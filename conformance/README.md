@@ -143,10 +143,11 @@ read has covered the validity end; short of that it is a read that has not finis
 looking.
 
 **Measured.** Behaving: **pass**, in three variants - a read that stops **short** of the end with the key
-still held, a read that reaches it, and a read that goes **past** it. **Eight defects, all fail:** the
+still held, a read that reaches it, and a read that goes **past** it. **Nine defects, all fail:** the
 **release** - a key handed back and a second payment invited while the search is still short - the
 **never-terminal** answer, a server that holds the caller in an in-progress state forever instead of
-ever saying the search is finished, and six ways for the record not to carry a coverage value:
+ever saying the search is finished, a **retry schedule on an answer that is not asking for a retry**,
+and six ways for the record not to carry a coverage value:
 **`null`**, **the key absent**, a **zero**, **the right shape with the wrong type**, **no record at
 all**, and **an empty record**. The row asserts **the record is
 there**, then **that it carries the fields it is for** - including the validity end the coverage is
@@ -154,6 +155,13 @@ measured against - then **that a coverage value is a chain time** rather than a 
 string a lenient parser tolerates, then **that the coverage can be placed against that end**, and only
 then **what the server does while it is short** - so an absent row, an empty row and a
 present-but-unreadable row fail as three, not as one bucket.
+
+**Which answer may carry a retry schedule is part of the row.** The in-progress answer says how long
+to wait; the unresolved answer must not, because it is not asking the client to come back on a
+schedule, it is telling it the outcome is still open, and a client told to retry in five seconds will
+retry in five seconds. That is recovery extension 0.11, 5.1(7), and it is graded here rather than
+left in prose: `puts_retry_after_on_the_unresolved` is a real shape that has shipped, and a row that
+checked only the status would pass it.
 
 **A wait is an answer, so it is recorded rather than graded away.** A server may answer a retry with
 an in-progress status and only later give a terminal one; the profile declares that status in

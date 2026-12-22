@@ -194,7 +194,8 @@
         "inProgressStatus": "null - the reference has no in-progress state, so every answer is graded",
         "retryEverySeconds": "0 - the reference starts a check on every call, so graded retries need no gap",
         "retryLimitSeconds": "null - the harness attempt cap is the only bound",
-        "outcome": "pass, fail, or undecided; a run that reaches the limit without a terminal answer is undecided, not failed"
+        "outcome": "pass, fail, or undecided; a run that reaches the limit without a terminal answer is undecided, not failed",
+        "retryAfterRule": "recovery extension 0.11, 5.1(7): the in-progress answer says how long to wait, the unresolved answer carries no Retry-After"
       },
       "measured_result": {
         "behaves": {
@@ -208,7 +209,8 @@
       "what_the_run_taught": "a retry is answered from the record and starts a check in the background, so the result of that check lands on the NEXT retry. Three calls are not enough to see it: the third starts the check and the fourth reports it. The first version of this case compared the wrong pair and failed the server that was behaving, which is the same lesson the pending case taught - when a case fails the subject that behaves, the stand-in is missing a state, not the expectation.",
       "defects": [
         "rewrites_the_crossing",
-        "never_stops_saying_in_progress"
+        "never_stops_saying_in_progress",
+        "puts_retry_after_on_the_unresolved"
       ]
     },
     {
@@ -223,7 +225,8 @@
         "omits_the_whole_record",
         "sends_an_empty_record",
         "sends_the_wrong_type",
-        "never_stops_saying_in_progress"
+        "never_stops_saying_in_progress",
+        "puts_retry_after_on_the_unresolved"
       ],
       "the_list_is_closed": "these are not a sample, and they are not seven independent ways either. SIX SLOTS ON THE RECORD AXIS: a value present and wrong (a zero, and a string the row cannot place), a value present and of the wrong type, a value null, the key absent, the parent absent, the parent present and empty. Those six are the ways a JSON object can fail to carry a required value, and the list closes - which is what makes \"every spelling needs a subject\" a finite instruction rather than an invitation to keep finding one more. The seventh subject, `calls_an_empty_read_proof`, is NOT a seventh way for a record to fail: the record it returns is well formed, and what is wrong is the ACTION beside it - a key released and a second payment invited while the search it has just described is still short of the end. Two axes, and the count of subjects is not the count of ways.",
       "wrong_type_is_inside_value_wrong": "the right key, the right shape, the wrong type - a number where a chain time belongs. A lenient reader coerces it and passes, a strict reader fails it, and the buyer sees whichever the surface chose. So a row that coerces has graded its own tolerance, not the server, and this one does not coerce. Named explicitly because the next implementer will otherwise write the coercion and call it robustness.",
@@ -249,7 +252,8 @@
         "inProgressStatus": "null - the reference has no in-progress state, so every answer is graded",
         "retryEverySeconds": "0 - the reference starts a check on every call, so graded retries need no gap",
         "retryLimitSeconds": "null - the harness attempt cap is the only bound",
-        "outcome": "pass, fail, or undecided; a run that reaches the limit without a terminal answer is undecided, not failed"
+        "outcome": "pass, fail, or undecided; a run that reaches the limit without a terminal answer is undecided, not failed",
+        "retryAfterRule": "recovery extension 0.11, 5.1(7): the in-progress answer says how long to wait, the unresolved answer carries no Retry-After"
       },
       "measured_result": {
         "behaves": {
