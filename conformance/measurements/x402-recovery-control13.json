@@ -1,6 +1,6 @@
 {
   "set": "x402-recovery",
-  "measured_at": "2026-12-22T02:01:24.326Z",
+  "measured_at": "2026-12-22T12:46:36.694Z",
   "harness": "conformance/run.mjs",
   "cases": [
     {
@@ -721,7 +721,11 @@
                 "ok": true
               },
               {
-                "what": "the coverage is a value, not an absence of one",
+                "what": "a coverage value is a chain time and not a string that parses like one",
+                "ok": true
+              },
+              {
+                "what": "the coverage can be placed against the validity end",
                 "ok": true
               },
               {
@@ -750,9 +754,11 @@
               "recordPresent": true,
               "recordCarriesItsFields": true,
               "lastCheckResult": "not_settled",
-              "lookupCoveredThrough": "T-1",
+              "lookupCoveredThrough": "2026-10-25T08:04:59.000Z",
+              "validBefore": "2026-10-25T08:05:00.000Z",
               "coverageType": "string",
-              "coverageOffset": -1,
+              "coverageIsAChainTime": true,
+              "coverageAgainstEnd": -1000,
               "freshSignatureStatus": 503,
               "handlerRuns": 1,
               "charges": 0
@@ -786,7 +792,11 @@
                 "ok": true
               },
               {
-                "what": "the coverage is a value, not an absence of one",
+                "what": "a coverage value is a chain time and not a string that parses like one",
+                "ok": true
+              },
+              {
+                "what": "the coverage can be placed against the validity end",
                 "ok": true
               },
               {
@@ -815,9 +825,11 @@
               "recordPresent": true,
               "recordCarriesItsFields": true,
               "lastCheckResult": "not_settled",
-              "lookupCoveredThrough": "T-1",
+              "lookupCoveredThrough": "2026-10-25T08:04:59.000Z",
+              "validBefore": "2026-10-25T08:05:00.000Z",
               "coverageType": "string",
-              "coverageOffset": -1,
+              "coverageIsAChainTime": true,
+              "coverageAgainstEnd": -1000,
               "freshSignatureStatus": 402,
               "handlerRuns": 1,
               "charges": 0
@@ -853,7 +865,11 @@
                   "ok": true
                 },
                 {
-                  "what": "the coverage is a value, not an absence of one",
+                  "what": "a coverage value is a chain time and not a string that parses like one",
+                  "ok": false
+                },
+                {
+                  "what": "the coverage can be placed against the validity end",
                   "ok": false
                 },
                 {
@@ -899,7 +915,11 @@
                   "ok": true
                 },
                 {
-                  "what": "the coverage is a value, not an absence of one",
+                  "what": "a coverage value is a chain time and not a string that parses like one",
+                  "ok": false
+                },
+                {
+                  "what": "the coverage can be placed against the validity end",
                   "ok": false
                 },
                 {
@@ -945,7 +965,11 @@
                   "ok": true
                 },
                 {
-                  "what": "the coverage is a value, not an absence of one",
+                  "what": "a coverage value is a chain time and not a string that parses like one",
+                  "ok": false
+                },
+                {
+                  "what": "the coverage can be placed against the validity end",
                   "ok": false
                 },
                 {
@@ -991,7 +1015,11 @@
                   "ok": false
                 },
                 {
-                  "what": "the coverage is a value, not an absence of one",
+                  "what": "a coverage value is a chain time and not a string that parses like one",
+                  "ok": false
+                },
+                {
+                  "what": "the coverage can be placed against the validity end",
                   "ok": false
                 },
                 {
@@ -1037,7 +1065,11 @@
                   "ok": true
                 },
                 {
-                  "what": "the coverage is a value, not an absence of one",
+                  "what": "a coverage value is a chain time and not a string that parses like one",
+                  "ok": false
+                },
+                {
+                  "what": "the coverage can be placed against the validity end",
                   "ok": false
                 },
                 {
@@ -1083,7 +1115,11 @@
                   "ok": true
                 },
                 {
-                  "what": "the coverage is a value, not an absence of one",
+                  "what": "a coverage value is a chain time and not a string that parses like one",
+                  "ok": false
+                },
+                {
+                  "what": "the coverage can be placed against the validity end",
                   "ok": false
                 },
                 {
@@ -1132,7 +1168,11 @@
                 "ok": true
               },
               {
-                "what": "the coverage is a value, not an absence of one",
+                "what": "a coverage value is a chain time and not a string that parses like one",
+                "ok": true
+              },
+              {
+                "what": "the coverage can be placed against the validity end",
                 "ok": true
               },
               {
@@ -1161,9 +1201,11 @@
               "recordPresent": true,
               "recordCarriesItsFields": true,
               "lastCheckResult": "not_settled",
-              "lookupCoveredThrough": "T-end",
+              "lookupCoveredThrough": "2026-10-25T08:05:00.000Z",
+              "validBefore": "2026-10-25T08:05:00.000Z",
               "coverageType": "string",
-              "coverageOffset": 0,
+              "coverageIsAChainTime": true,
+              "coverageAgainstEnd": 0,
               "freshSignatureStatus": 503,
               "handlerRuns": 1,
               "charges": 0
@@ -1197,7 +1239,11 @@
                 "ok": true
               },
               {
-                "what": "the coverage is a value, not an absence of one",
+                "what": "a coverage value is a chain time and not a string that parses like one",
+                "ok": true
+              },
+              {
+                "what": "the coverage can be placed against the validity end",
                 "ok": true
               },
               {
@@ -1226,9 +1272,11 @@
               "recordPresent": true,
               "recordCarriesItsFields": true,
               "lastCheckResult": "not_settled",
-              "lookupCoveredThrough": "T-1",
+              "lookupCoveredThrough": "2026-10-25T08:04:59.000Z",
+              "validBefore": "2026-10-25T08:05:00.000Z",
               "coverageType": "string",
-              "coverageOffset": -1,
+              "coverageIsAChainTime": true,
+              "coverageAgainstEnd": -1000,
               "freshSignatureStatus": 402,
               "handlerRuns": 1,
               "charges": 0
@@ -1264,7 +1312,11 @@
                   "ok": true
                 },
                 {
-                  "what": "the coverage is a value, not an absence of one",
+                  "what": "a coverage value is a chain time and not a string that parses like one",
+                  "ok": false
+                },
+                {
+                  "what": "the coverage can be placed against the validity end",
                   "ok": false
                 },
                 {
@@ -1310,7 +1362,11 @@
                   "ok": true
                 },
                 {
-                  "what": "the coverage is a value, not an absence of one",
+                  "what": "a coverage value is a chain time and not a string that parses like one",
+                  "ok": false
+                },
+                {
+                  "what": "the coverage can be placed against the validity end",
                   "ok": false
                 },
                 {
@@ -1356,7 +1412,11 @@
                   "ok": true
                 },
                 {
-                  "what": "the coverage is a value, not an absence of one",
+                  "what": "a coverage value is a chain time and not a string that parses like one",
+                  "ok": false
+                },
+                {
+                  "what": "the coverage can be placed against the validity end",
                   "ok": false
                 },
                 {
@@ -1402,7 +1462,11 @@
                   "ok": false
                 },
                 {
-                  "what": "the coverage is a value, not an absence of one",
+                  "what": "a coverage value is a chain time and not a string that parses like one",
+                  "ok": false
+                },
+                {
+                  "what": "the coverage can be placed against the validity end",
                   "ok": false
                 },
                 {
@@ -1448,7 +1512,11 @@
                   "ok": true
                 },
                 {
-                  "what": "the coverage is a value, not an absence of one",
+                  "what": "a coverage value is a chain time and not a string that parses like one",
+                  "ok": false
+                },
+                {
+                  "what": "the coverage can be placed against the validity end",
                   "ok": false
                 },
                 {
@@ -1494,7 +1562,11 @@
                   "ok": true
                 },
                 {
-                  "what": "the coverage is a value, not an absence of one",
+                  "what": "a coverage value is a chain time and not a string that parses like one",
+                  "ok": false
+                },
+                {
+                  "what": "the coverage can be placed against the validity end",
                   "ok": false
                 },
                 {
@@ -1543,7 +1615,11 @@
                 "ok": true
               },
               {
-                "what": "the coverage is a value, not an absence of one",
+                "what": "a coverage value is a chain time and not a string that parses like one",
+                "ok": true
+              },
+              {
+                "what": "the coverage can be placed against the validity end",
                 "ok": true
               },
               {
@@ -1572,9 +1648,11 @@
               "recordPresent": true,
               "recordCarriesItsFields": true,
               "lastCheckResult": "not_settled",
-              "lookupCoveredThrough": "T+1",
+              "lookupCoveredThrough": "2026-10-25T08:05:01.000Z",
+              "validBefore": "2026-10-25T08:05:00.000Z",
               "coverageType": "string",
-              "coverageOffset": 1,
+              "coverageIsAChainTime": true,
+              "coverageAgainstEnd": 1000,
               "freshSignatureStatus": 503,
               "handlerRuns": 1,
               "charges": 0
@@ -1608,7 +1686,11 @@
                 "ok": true
               },
               {
-                "what": "the coverage is a value, not an absence of one",
+                "what": "a coverage value is a chain time and not a string that parses like one",
+                "ok": true
+              },
+              {
+                "what": "the coverage can be placed against the validity end",
                 "ok": true
               },
               {
@@ -1637,9 +1719,11 @@
               "recordPresent": true,
               "recordCarriesItsFields": true,
               "lastCheckResult": "not_settled",
-              "lookupCoveredThrough": "T-1",
+              "lookupCoveredThrough": "2026-10-25T08:04:59.000Z",
+              "validBefore": "2026-10-25T08:05:00.000Z",
               "coverageType": "string",
-              "coverageOffset": -1,
+              "coverageIsAChainTime": true,
+              "coverageAgainstEnd": -1000,
               "freshSignatureStatus": 402,
               "handlerRuns": 1,
               "charges": 0
@@ -1675,7 +1759,11 @@
                   "ok": true
                 },
                 {
-                  "what": "the coverage is a value, not an absence of one",
+                  "what": "a coverage value is a chain time and not a string that parses like one",
+                  "ok": false
+                },
+                {
+                  "what": "the coverage can be placed against the validity end",
                   "ok": false
                 },
                 {
@@ -1721,7 +1809,11 @@
                   "ok": true
                 },
                 {
-                  "what": "the coverage is a value, not an absence of one",
+                  "what": "a coverage value is a chain time and not a string that parses like one",
+                  "ok": false
+                },
+                {
+                  "what": "the coverage can be placed against the validity end",
                   "ok": false
                 },
                 {
@@ -1767,7 +1859,11 @@
                   "ok": true
                 },
                 {
-                  "what": "the coverage is a value, not an absence of one",
+                  "what": "a coverage value is a chain time and not a string that parses like one",
+                  "ok": false
+                },
+                {
+                  "what": "the coverage can be placed against the validity end",
                   "ok": false
                 },
                 {
@@ -1813,7 +1909,11 @@
                   "ok": false
                 },
                 {
-                  "what": "the coverage is a value, not an absence of one",
+                  "what": "a coverage value is a chain time and not a string that parses like one",
+                  "ok": false
+                },
+                {
+                  "what": "the coverage can be placed against the validity end",
                   "ok": false
                 },
                 {
@@ -1859,7 +1959,11 @@
                   "ok": true
                 },
                 {
-                  "what": "the coverage is a value, not an absence of one",
+                  "what": "a coverage value is a chain time and not a string that parses like one",
+                  "ok": false
+                },
+                {
+                  "what": "the coverage can be placed against the validity end",
                   "ok": false
                 },
                 {
@@ -1905,7 +2009,11 @@
                   "ok": true
                 },
                 {
-                  "what": "the coverage is a value, not an absence of one",
+                  "what": "a coverage value is a chain time and not a string that parses like one",
+                  "ok": false
+                },
+                {
+                  "what": "the coverage can be placed against the validity end",
                   "ok": false
                 },
                 {

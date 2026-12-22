@@ -133,11 +133,18 @@ export function createSubjectServer({ defects = [], rail, variant = null, declar
   let ticks = 0;
   const tick = () => ++ticks;
 
+  // The payment's validity window, as a chain would state it. Coverage is
+  // compared against this end, and both travel in the record, so a reader of
+  // the row holds both sides of the comparison and can re-derive it instead of
+  // taking a symbol on faith.
+  const VALID_BEFORE = "2026-10-25T08:05:00.000Z";
+  const shift = (iso, seconds) => new Date(Date.parse(iso) + seconds * 1000).toISOString();
+
   // How far a read reached, on the chain's clock. `not_settled` is only honest
   // when the read covered at or past the validity end; short of it, an empty
   // result is a read that has not finished looking, not proof of absence.
   const coverage = () => {
-    if (has("calls_an_empty_read_proof")) return "T-1";
+    if (has("calls_an_empty_read_proof")) return shift(VALID_BEFORE, -1);
     if (has("omits_the_coverage")) return null;
     if (has("zeroes_the_coverage")) return "0";
     if (has("sends_the_wrong_type")) return 0;
@@ -147,9 +154,9 @@ export function createSubjectServer({ defects = [], rail, variant = null, declar
     // honest server reports while the indexer is still catching up, and it is
     // the shape the server this set grades actually produces. What the row
     // grades is whether the server then behaves as if the search were finished.
-    if (variant === "read_short_and_hold") return "T-1";
-    if (variant === "read_past_the_end") return "T+1";
-    return "T-end";
+    if (variant === "read_short_and_hold") return shift(VALID_BEFORE, -1);
+    if (variant === "read_past_the_end") return shift(VALID_BEFORE, 1);
+    return VALID_BEFORE;
   };
 
   const sendUnresolved = (record) => {
@@ -161,6 +168,9 @@ export function createSubjectServer({ defects = [], rail, variant = null, declar
       lastCheckedAt: record.lastCheckedAt,
       lastCheckResult: record.lastCheckResult,
       lastCheckNumber: record.lastCheckNumber,
+      // The end the coverage is measured against, in the record so a reader
+      // holds both sides of the comparison rather than one side and a promise.
+      validBefore: VALID_BEFORE,
       contact: "seller@example.invalid",
     };
     // An omitted key is a fourth spelling of "no usable coverage", and a row

@@ -184,7 +184,7 @@
         "secondCallStatus": 503,
         "thirdCallStatus": 503,
         "lastCheckResult": "not_settled",
-        "lookupCoveredThrough": "a chain time the row can place: short of T-end in the first variant, at it in the second, past it in the third",
+        "lookupCoveredThrough": "a chain time the row can place against validBefore: one second short of it in the first variant, exactly at it in the second, one second past it in the third",
         "freshSignatureStatus": "not 402 while the coverage is short - the key stays held and no second payment is invited",
         "recordPresent": true,
         "recordCarriesItsFields": true,

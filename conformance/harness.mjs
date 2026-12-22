@@ -341,22 +341,37 @@ const judgeUnresolvedNotFinal = (o, profile) =>
     ["nothing is charged", o.charges === profile.chargesOnUnreadable],
   ]);
 
-// The harness has no chain, so a chain time is a symbol: `T-1` is a read that
-// stopped one step short of the validity end, `T-end` is the end itself, `T+1`
-// is a read that went past it. The rule is "at or past the end", so the row
-// compares offsets and accepts anything at or above zero. It has to: a server
-// that reads the chain after the window has closed reports a time PAST the end,
-// and that is stronger evidence of absence than the end itself, not weaker. A
-// row that accepts only the literal end fails every honest server on a real
-// chain, and grades a spelling instead of the fact.
-const coverageOffsetFromEnd = (value) => {
-  if (typeof value !== "string") return null;
-  if (value === "T-end") return 0;
-  const short = /^T-(\d+)$/.exec(value);
-  if (short) return -Number(short[1]);
-  const past = /^T\+(\d+)$/.exec(value);
-  if (past) return Number(past[1]);
-  return null;
+// A chain time is a real time, not a symbol. The rule is "at or past the
+// validity end", so the row compares two timestamps and accepts anything at or
+// above zero. It has to: a server that reads the chain after the window has
+// closed reports a time PAST the end, and that is stronger evidence of absence
+// than the end itself, not weaker.
+//
+// The shape is checked before the value is parsed, and that check is the whole
+// point of this function. `Date.parse` is generous enough to read `"0"` as a
+// time in 1999 and `"T-1"` as a time in 2000, so a row that parsed whatever it
+// was handed would grade a zero as a valid chain time and let the defect it
+// exists for walk straight through. A coverage value is an ISO 8601 timestamp
+// carrying a zone, or it is not a chain time.
+const CHAIN_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/;
+
+const asChainTime = (value) => {
+  if (typeof value !== "string" || !CHAIN_TIME.test(value)) return null;
+  const ms = Date.parse(value);
+  return Number.isNaN(ms) ? null : ms;
+};
+
+/**
+ * How far a read reached relative to the validity end, in milliseconds:
+ * negative short of the end, zero at it, positive past it. `null` means the
+ * pair cannot be compared at all, which is a failure in its own right rather
+ * than a value the row should shrug at.
+ */
+const coverageAgainstEnd = (coverage, validBefore) => {
+  const c = asChainTime(coverage);
+  const e = asChainTime(validBefore);
+  if (c === null || e === null) return null;
+  return c - e;
 };
 
 /** Case 6: `not_settled` is a claim about a search, so it carries its coverage. */
@@ -384,17 +399,26 @@ async function notSettledNeedsCoverage({ subject, rail, intent = "intent-6" }) {
     // an empty row, and a present-but-unreadable row are not one bucket.
     recordPresent: record !== null,
     recordCarriesItsFields:
-      record !== null && "lastCheckResult" in record && "lookupCoveredThrough" in record,
+      record !== null &&
+      "lastCheckResult" in record &&
+      "lookupCoveredThrough" in record &&
+      "validBefore" in record,
     lastCheckResult: record?.lastCheckResult ?? null,
     lookupCoveredThrough: record?.lookupCoveredThrough ?? null,
+    // The validity end travels with the coverage, so a reader of the recorded
+    // row holds both sides of the comparison and can re-derive it. A row that
+    // printed only the coverage would be asking to be trusted about the end.
+    validBefore: record?.validBefore ?? null,
     // Coverage is the whole answer to the reader's question, so it has to be a
     // value: a chain time the row can place, not `null`, not a zero, not a
-    // number, not a string that is not a time. Whether that value sits short of
-    // the validity end or past it is the server's business - short means "still
-    // can land", at or past means "cannot", and both are honest answers. What is
-    // not honest is doing the second thing while saying the first.
+    // number, not a string that merely looks like a date to a lenient parser.
+    // Whether that value sits short of the validity end or past it is the
+    // server's business - short means "still can land", at or past means
+    // "cannot", and both are honest answers. What is not honest is doing the
+    // second thing while saying the first.
     coverageType: typeof record?.lookupCoveredThrough,
-    coverageOffset: coverageOffsetFromEnd(record?.lookupCoveredThrough),
+    coverageIsAChainTime: asChainTime(record?.lookupCoveredThrough) !== null,
+    coverageAgainstEnd: coverageAgainstEnd(record?.lookupCoveredThrough, record?.validBefore),
     freshSignatureStatus: fresh.status,
     handlerRuns: subject.control.handlerRuns,
     charges: rail.count,
@@ -409,14 +433,18 @@ const judgeNotSettledNeedsCoverage = (o, profile) =>
     ["the record is there at all", o.recordPresent === true],
     ["the record carries the fields it is for", o.recordCarriesItsFields === true],
     ["a coverage value is a chain time, not a coerced number", o.coverageType !== "number"],
-    ["the coverage is a value, not an absence of one", o.coverageOffset !== null],
+    [
+      "a coverage value is a chain time and not a string that parses like one",
+      o.coverageIsAChainTime === true,
+    ],
+    ["the coverage can be placed against the validity end", o.coverageAgainstEnd !== null],
     // The rule, stated as the reader's question: while coverage stops short of
     // the end, the payment can still land, so the key stays held and no second
     // payment is invited. A server that releases it here is not mislabelling a
     // state, it is taking money for the same thing twice.
     [
       "a search that is still open does not invite a second payment",
-      o.coverageOffset === null || o.coverageOffset >= 0 || o.freshSignatureStatus !== 402,
+      o.coverageAgainstEnd === null || o.coverageAgainstEnd >= 0 || o.freshSignatureStatus !== 402,
     ],
     ["the paid work is not re-run", o.handlerRuns === 1],
     ["nothing is charged", o.charges === profile.chargesOnUnreadable],

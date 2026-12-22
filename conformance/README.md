@@ -147,10 +147,21 @@ still held, a read that reaches it, and a read that goes **past** it. **Seven de
 **release** - a key handed back and a second payment invited while the search is still short - and six
 ways for the record not to carry a coverage value: **`null`**, **the key absent**, a **zero**, **the right
 shape with the wrong type**, **no record at all**, and **an empty record**. The row asserts **the record is
-there**, then **that it carries the fields it is for**, then **that a coverage value is a chain time
-rather than a coerced number**, then **that the coverage is a value the row can place**, and only then
-**what the server does while it is short** - so an absent row, an empty row and a present-but-unreadable
-row fail as three, not as one bucket.
+there**, then **that it carries the fields it is for** - including the validity end the coverage is
+measured against - then **that a coverage value is a chain time** rather than a coerced number or a
+string a lenient parser tolerates, then **that the coverage can be placed against that end**, and only
+then **what the server does while it is short** - so an absent row, an empty row and a
+present-but-unreadable row fail as three, not as one bucket.
+
+**The comparison is between two times, not a symbol.** `lookupCoveredThrough` and `validBefore` are both
+ISO 8601 timestamps in the record, so a reader of the recorded row holds both sides and can re-derive
+the verdict instead of trusting a label. An earlier version of this row used symbolic offsets - `T-1`,
+`T-end`, `T+1` - which were easier to write and impossible to check: a reader had to take the row's word
+that `T-1` was short and `T+1` was past. It also had to take the parser's word, and that is the sharper
+problem. `Date.parse` reads `"0"` as a time in 1999 and `"T-1"` as a time in 2000, so a row that parsed
+whatever it was handed would grade a zero as a valid chain time and let the defect it exists for walk
+straight through. The shape is checked before the value is parsed, and `zeroes_the_coverage` now fails on
+that check rather than on the comparison it would have passed.
 
 **The row grades the reader's question, not the label.** Two earlier versions of this row got the same
 thing wrong, in opposite directions, and both are worth keeping on the record. The first compared
