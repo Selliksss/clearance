@@ -17,7 +17,11 @@ verify-build:
 	rm -rf $$tmp; echo "rebuilt  $$got"; echo "recorded $$want (deploy/contract.json)"; echo "testnet  $$chain (clearance-dev.testnet now)"; \
 	test "$$got" = "$$want" && test "$$got" = "$$chain" && echo "verify-build: PASS (testnet runs the reproducible build of commit $$rev)"
 
-test:
+.PHONY: test-intent
+test-intent:
+	python3 -E docs/huggingface/synthetic/paired_example.py
+
+test: test-intent
 	cd contract && cargo test
 
 runner-install:
