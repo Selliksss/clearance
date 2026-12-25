@@ -118,6 +118,10 @@ def main() -> int:
         "revision": source["revision"],
         "format": source["format"],
         "source_author": SOURCE,
+        "source_class": (
+            "third-party-implementer (attribution: Selliksss / Lev Tarasov, "
+            "github.com/Selliksss/clearance)"
+        ),
         "pinned_revision": pinned,
         "pinned_revision_note": (
             "The last commit that changed conformance/x402-recovery-control13.json, "

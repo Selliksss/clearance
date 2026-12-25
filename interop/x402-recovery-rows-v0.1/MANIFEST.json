@@ -3,6 +3,7 @@
   "revision": "control13",
   "format": "x402-foundation/x402#3848",
   "source_author": "Selliksss (Lev Tarasov), github.com/Selliksss/clearance",
+  "source_class": "third-party-implementer (attribution: Selliksss / Lev Tarasov, github.com/Selliksss/clearance)",
   "pinned_revision": "cc24b39df8115fa1f0ea7d9a661d36b8697bf1a5",
   "pinned_revision_note": "The last commit that changed conformance/x402-recovery-control13.json, which is the case set these records are packed from.",
   "replay_credit": "Cases authored and first run by the source author. The intake replay is the first run by a second party, and it is the row we are asking for.",
