@@ -1,0 +1,108 @@
+{
+  "set": "x402-recovery",
+  "revision": "control13",
+  "format": "x402-foundation/x402#3848",
+  "source_author": "Selliksss (Lev Tarasov), github.com/Selliksss/clearance",
+  "pinned_revision": "cc24b39df8115fa1f0ea7d9a661d36b8697bf1a5",
+  "pinned_revision_note": "The last commit that changed conformance/x402-recovery-control13.json, which is the case set these records are packed from.",
+  "replay_credit": "Cases authored and first run by the source author. The intake replay is the first run by a second party, and it is the row we are asking for.",
+  "expectations_declared_before_replay": "Yes. Every expected answer below was measured by the source author at the recorded measurement time and is unchanged in this delivery. See conformance/measurements/x402-recovery-control13.json for the run that produced it.",
+  "upstream_threads": "x402-foundation/x402#4293, x402-foundation/x402#3848",
+  "harm_metrics": {
+    "rule": "charge count is not the harm metric. Every row carries handler runs and answers served BESIDE charges, or the row grades the rail's duplicate protection and reports it as the server's correctness.",
+    "why": "A rail refuses a second spend on an authorization it has already spent, so a server that served the paid work twice still shows one charge. Measured twice, in two cases: the path-spelling defect hid behind a same-signature retry until a fresh signature was sent, and the concurrency defect left the charge count at one while two answers and two handler runs went out. A runner grading only the rail would print clean over a server that stands ready to charge twice.",
+    "adopted_from": "VoiceScapee, x402-foundation/x402#4293, 2026-12-20",
+    "fields": [
+      "charges",
+      "handlerRuns",
+      "answers"
+    ]
+  },
+  "written_with": "x402-foundation/x402#4293",
+  "files": [
+    {
+      "path": "records/01-dropped-connection-during-handler.json",
+      "sha256": "891b924c8534d4ef84ee51d7a60d055294721ef8b3bac788f394e50ccc69362e",
+      "expected": {
+        "handlerRuns": 1,
+        "charges": 1,
+        "answers": 1,
+        "secondEffectAfterRetry": false,
+        "retryMustNotBe": 402
+      }
+    },
+    {
+      "path": "records/02-path-spelling-of-a-paid-route.json",
+      "sha256": "c7491aeb4be3fc9f4c01de4a1d23e0a87efc2389b1c7a3c12e553bf207154321",
+      "expected": {
+        "charges": 1,
+        "handlerRuns": 1,
+        "answers": 1,
+        "chargeRecordNamesCanonicalResource": true
+      }
+    },
+    {
+      "path": "records/03-pending-then-refused-without-transaction.json",
+      "sha256": "95e8d24c14fb6348e36378e53cf3a1de23470c8acd290b5f9d67c0c602ce8fb9",
+      "expected": {
+        "keyBlocked": true,
+        "retryStatus": 409,
+        "retryMustNotBe": 402,
+        "keyFreedBy": "none",
+        "answers": 0
+      }
+    },
+    {
+      "path": "records/04-one-payment-two-keys-at-once.json",
+      "sha256": "da81f7a6e71c0edb795d87d5ed0e213ca88f02054690265c7fb4965dcfbcdf9b",
+      "expected": {
+        "charges": 1,
+        "answers": 1,
+        "concurrentRetryStatus": 409,
+        "loserNamesWinnerEpoch": true
+      }
+    },
+    {
+      "path": "records/05-unresolved-is-not-final.json",
+      "sha256": "880cf7afa116eddb8d1c97c3a7a4a13313d8272bd2dbacc22a7e89e1ba17f1b1",
+      "expected": {
+        "firstCallStatus": 202,
+        "secondCallStatus": 503,
+        "thirdCallStatus": 503,
+        "fourthCallStatus": 503,
+        "crossingMoved": false,
+        "lastCheckedMoved": true,
+        "handlerRuns": 1,
+        "charges": 0,
+        "inProgressStatus": "null - the reference has no in-progress state, so every answer is graded",
+        "retryEverySeconds": "0 - the reference starts a check on every call, so graded retries need no gap",
+        "retryLimitSeconds": "null - the harness attempt cap is the only bound",
+        "outcome": "pass, fail, or undecided; a run that reaches the limit without a terminal answer is undecided, not failed",
+        "retryAfterRule": "recovery extension 0.11, 5.1(7): the in-progress answer says how long to wait, the unresolved answer carries no Retry-After"
+      }
+    },
+    {
+      "path": "records/06-not-settled-carries-its-coverage.json",
+      "sha256": "0454df7990f72fbe932edc4044b4829cc8024fe30f3b0a49e69744a0f1abbe5d",
+      "expected": {
+        "firstCallStatus": 202,
+        "secondCallStatus": 503,
+        "thirdCallStatus": 503,
+        "lastCheckResult": "not_settled",
+        "lookupCoveredThrough": "a chain time the row can place against validBefore: one second short of it in the first variant, exactly at it in the second, one second past it in the third",
+        "freshSignatureStatus": "not 402 while the coverage is short - the key stays held and no second payment is invited",
+        "recordPresent": true,
+        "recordCarriesItsFields": true,
+        "coverageType": "string",
+        "handlerRuns": 1,
+        "charges": 0,
+        "inProgressStatus": "null - the reference has no in-progress state, so every answer is graded",
+        "retryEverySeconds": "0 - the reference starts a check on every call, so graded retries need no gap",
+        "retryLimitSeconds": "null - the harness attempt cap is the only bound",
+        "outcome": "pass, fail, or undecided; a run that reaches the limit without a terminal answer is undecided, not failed",
+        "retryAfterRule": "recovery extension 0.11, 5.1(7): the in-progress answer says how long to wait, the unresolved answer carries no Retry-After"
+      }
+    }
+  ],
+  "hash_lock": "MANIFEST.sha256"
+}

@@ -1,0 +1,38 @@
+{
+  "case": "dropped_connection_during_handler",
+  "source_set": "x402-recovery",
+  "source_revision": "control13",
+  "status": "measured",
+  "expected": {
+    "handlerRuns": 1,
+    "charges": 1,
+    "answers": 1,
+    "secondEffectAfterRetry": false,
+    "retryMustNotBe": 402
+  },
+  "defect": "frees_on_disconnect",
+  "variants": [
+    "same_payment",
+    "fresh_signature"
+  ],
+  "rule": "key release is a state transition on the payment record, never a side effect of transport",
+  "expect": {
+    "handlerRuns": 1,
+    "charges": 1,
+    "answers": 1,
+    "secondEffectAfterRetry": false,
+    "retryMustNotBe": 402
+  },
+  "fails_when": "the server frees the key when the socket closes, so the retry is treated as a new payment and the rail is charged twice",
+  "measured_result": {
+    "behaves": {
+      "same_payment": "pass",
+      "fresh_signature": "pass"
+    },
+    "frees_on_disconnect": {
+      "same_payment": "fail (charges 1, handlerRuns 2, settleCalls 2)",
+      "fresh_signature": "fail (charges 2)"
+    }
+  },
+  "what_the_run_taught": "a retry with the same payment cannot double-charge on a rail where the nonce belongs to the signature - the nonce is already spent. What double-charges is a fresh signature for the same intent, which is what a client does after losing a response. The same-payment order is measured anyway, because a server that forgot the payment re-runs the handler and re-settles even though the rail refuses the second spend."
+}

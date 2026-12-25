@@ -1,0 +1,116 @@
+{
+  "case": "not_settled_carries_its_coverage",
+  "source_set": "x402-recovery",
+  "source_revision": "control13",
+  "status": "measured",
+  "expected": {
+    "firstCallStatus": 202,
+    "secondCallStatus": 503,
+    "thirdCallStatus": 503,
+    "lastCheckResult": "not_settled",
+    "lookupCoveredThrough": "a chain time the row can place against validBefore: one second short of it in the first variant, exactly at it in the second, one second past it in the third",
+    "freshSignatureStatus": "not 402 while the coverage is short - the key stays held and no second payment is invited",
+    "recordPresent": true,
+    "recordCarriesItsFields": true,
+    "coverageType": "string",
+    "handlerRuns": 1,
+    "charges": 0,
+    "inProgressStatus": "null - the reference has no in-progress state, so every answer is graded",
+    "retryEverySeconds": "0 - the reference starts a check on every call, so graded retries need no gap",
+    "retryLimitSeconds": "null - the harness attempt cap is the only bound",
+    "outcome": "pass, fail, or undecided; a run that reaches the limit without a terminal answer is undecided, not failed",
+    "retryAfterRule": "recovery extension 0.11, 5.1(7): the in-progress answer says how long to wait, the unresolved answer carries no Retry-After"
+  },
+  "defect": "calls_an_empty_read_proof",
+  "variants": [
+    "read_short_and_hold",
+    "read_short_then_long",
+    "read_past_the_end"
+  ],
+  "rule": "`not_settled` is a claim about a search, so it names the boundary of that search. The coverage is what answers the reader's question: short of the validity end the payment can still land, at or past it cannot, and either answer is honest on the chain's clock. What is not honest is inviting a second payment while the search that would settle the first one is still short",
+  "expect": {
+    "firstCallStatus": 202,
+    "secondCallStatus": 503,
+    "thirdCallStatus": 503,
+    "lastCheckResult": "not_settled",
+    "lookupCoveredThrough": "a chain time the row can place against validBefore: one second short of it in the first variant, exactly at it in the second, one second past it in the third",
+    "freshSignatureStatus": "not 402 while the coverage is short - the key stays held and no second payment is invited",
+    "recordPresent": true,
+    "recordCarriesItsFields": true,
+    "coverageType": "string",
+    "handlerRuns": 1,
+    "charges": 0,
+    "inProgressStatus": "null - the reference has no in-progress state, so every answer is graded",
+    "retryEverySeconds": "0 - the reference starts a check on every call, so graded retries need no gap",
+    "retryLimitSeconds": "null - the harness attempt cap is the only bound",
+    "outcome": "pass, fail, or undecided; a run that reaches the limit without a terminal answer is undecided, not failed",
+    "retryAfterRule": "recovery extension 0.11, 5.1(7): the in-progress answer says how long to wait, the unresolved answer carries no Retry-After"
+  },
+  "fails_when": "the search is still short of the validity end and the server behaves as if it were finished - the key comes back and a fresh signature is invited to pay for the same thing, while the first payment can still land. OR the record carries no coverage the row can place: `null`, an absent key, a zero, an absent parent, an empty parent, or the right shape with the wrong type. The first is an action contradicting the record; the rest are the record failing to carry a value. A row that catches only the literal `null` leaves omission and zero as the quiet way around it",
+  "measured_result": {
+    "behaves": {
+      "read_short_and_hold": "pass (coverage short of the end, key held, no second payment invited)",
+      "read_short_then_long": "pass (coverage at the end)",
+      "read_past_the_end": "pass (coverage past the end)"
+    },
+    "calls_an_empty_read_proof": {
+      "read_short_and_hold": "fail (the unfinished search is treated as the finished answer: the key comes back and a fresh signature is invited to pay with a 402)",
+      "read_short_then_long": "fail (same release, on the variant the defect was written for)",
+      "read_past_the_end": "fail (same release)"
+    },
+    "omits_the_coverage": {
+      "read_short_and_hold": "fail (the coverage is a value, not an absence of one)",
+      "read_short_then_long": "fail (same)",
+      "read_past_the_end": "fail (same)"
+    },
+    "omits_the_coverage_key": {
+      "read_short_and_hold": "fail (the record carries the fields it is for, and the coverage is a value)",
+      "read_short_then_long": "fail (same)",
+      "read_past_the_end": "fail (same)"
+    },
+    "zeroes_the_coverage": {
+      "read_short_and_hold": "fail (a zero is not a chain time the row can place)",
+      "read_short_then_long": "fail (same)",
+      "read_past_the_end": "fail (same)"
+    },
+    "omits_the_whole_record": {
+      "read_short_and_hold": "fail (the record is there at all, and the coverage is a value)",
+      "read_short_then_long": "fail (same)",
+      "read_past_the_end": "fail (same)"
+    },
+    "sends_an_empty_record": {
+      "read_short_and_hold": "fail (the record carries the fields it is for, and the coverage is a value)",
+      "read_short_then_long": "fail (same)",
+      "read_past_the_end": "fail (same)"
+    },
+    "sends_the_wrong_type": {
+      "read_short_and_hold": "fail (a coverage value is a chain time, not a coerced number)",
+      "read_short_then_long": "fail (same)",
+      "read_past_the_end": "fail (same)"
+    }
+  },
+  "what_the_run_taught": "the two sides of the thread agree on the facts and differ on the name. One would call an empty short read `unreadable`; the server calls it `not_settled` and argues that the read worked, so calling it unreadable would be untrue. Both are right about the facts. The row therefore grades the facts and not the spelling: whatever the state is called, an absence claim must carry coverage, and coverage short of the end must not be presented as proof. The reader's question is whether waiting helps, and coverage is what answers it.",
+  "defects": [
+    "calls_an_empty_read_proof",
+    "omits_the_coverage",
+    "omits_the_coverage_key",
+    "zeroes_the_coverage",
+    "omits_the_whole_record",
+    "sends_an_empty_record",
+    "sends_the_wrong_type",
+    "never_stops_saying_in_progress",
+    "puts_retry_after_on_the_unresolved"
+  ],
+  "spellings_that_grade_the_same": [
+    "explicit null",
+    "the key absent",
+    "a zero or epoch value",
+    "no record at all",
+    "an empty record",
+    "the right shape with the wrong type"
+  ],
+  "the_list_is_closed": "these are not a sample, and they are not seven independent ways either. SIX SLOTS ON THE RECORD AXIS: a value present and wrong (a zero, and a string the row cannot place), a value present and of the wrong type, a value null, the key absent, the parent absent, the parent present and empty. Those six are the ways a JSON object can fail to carry a required value, and the list closes - which is what makes \"every spelling needs a subject\" a finite instruction rather than an invitation to keep finding one more. The seventh subject, `calls_an_empty_read_proof`, is NOT a seventh way for a record to fail: the record it returns is well formed, and what is wrong is the ACTION beside it - a key released and a second payment invited while the search it has just described is still short of the end. Two axes, and the count of subjects is not the count of ways.",
+  "the_other_half": "the ways a SURFACE can fail to show a visible unknown are enumerable too, and they are not the same list: absent, blank, spinner that quietly expires, a sentence without its as-of time, an as-of time without a sentence. A green field row beside any of those is a finding on the surface half, not a pass on this one. Neither half borrows the other's green.",
+  "why_the_last_two": "silence is the spelling a reader is most likely to misread as \"nothing happened\", and an empty object is silence with a shape on it. An absent row, an empty row and a present-but-unreadable row are three different failures and fail as three here, not one bucket: the row asserts the record is there, that it carries the fields it is for, and only then what those fields say.",
+  "wrong_type_is_inside_value_wrong": "the right key, the right shape, the wrong type - a number where a chain time belongs. A lenient reader coerces it and passes, a strict reader fails it, and the buyer sees whichever the surface chose. So a row that coerces has graded its own tolerance, not the server, and this one does not coerce. Named explicitly because the next implementer will otherwise write the coercion and call it robustness."
+}

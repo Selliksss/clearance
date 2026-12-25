@@ -1,0 +1,33 @@
+{
+  "case": "one_payment_two_keys_at_once",
+  "source_set": "x402-recovery",
+  "source_revision": "control13",
+  "status": "measured",
+  "expected": {
+    "charges": 1,
+    "answers": 1,
+    "concurrentRetryStatus": 409,
+    "loserNamesWinnerEpoch": true
+  },
+  "defect": "no_concurrency_guard",
+  "variants": [
+    "simultaneous"
+  ],
+  "rule": "one authorization is one intent; a concurrent second attempt is refused, and a later attempt under a never-used key is a new attempt that must re-sign",
+  "expect": {
+    "charges": 1,
+    "answers": 1,
+    "concurrentRetryStatus": 409,
+    "loserNamesWinnerEpoch": true
+  },
+  "fails_when": "the server answers both concurrent attempts, or the record prints two unrelated rows where a reader needs one charge and one refused duplicate",
+  "measured_result": {
+    "behaves": {
+      "simultaneous": "pass (one 200, one 409 naming the winner's epoch)"
+    },
+    "no_concurrency_guard": {
+      "simultaneous": "fail (two 200s, handlerRuns 2)"
+    }
+  },
+  "what_the_run_taught": "the rail refuses the second spend, because both attempts carry the same authorization - so the charge count stays at one and the harm is invisible there. What the case catches is two answers and two handler runs, which is a payment served twice without a second charge. Two attempts must be in flight at once for this to be visible, which is why the case needs a real socket."
+}

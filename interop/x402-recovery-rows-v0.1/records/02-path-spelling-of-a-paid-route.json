@@ -1,0 +1,33 @@
+{
+  "case": "path_spelling_of_a_paid_route",
+  "source_set": "x402-recovery",
+  "source_revision": "control13",
+  "status": "measured",
+  "expected": {
+    "charges": 1,
+    "handlerRuns": 1,
+    "answers": 1,
+    "chargeRecordNamesCanonicalResource": true
+  },
+  "defect": "per_spelling_keys",
+  "variants": [
+    "canonical_then_spelling"
+  ],
+  "rule": "if a spelling charges, the charge record names the canonical resource it charged for, and the key honours on every spelling that charges",
+  "expect": {
+    "charges": 1,
+    "handlerRuns": 1,
+    "answers": 1,
+    "chargeRecordNamesCanonicalResource": true
+  },
+  "fails_when": "the router treats /Buy as a different resource, holds two keys for one payment, and charges both while the receipt names only one",
+  "measured_result": {
+    "behaves": {
+      "canonical_then_spelling": "pass (charges 1)"
+    },
+    "per_spelling_keys": {
+      "canonical_then_spelling": "fail (charges 2, resources /buy and /Buy)"
+    }
+  },
+  "what_the_run_taught": "with the SAME signature the rail refuses the second spend and the harm hides behind a passing charge count - the case only caught a second handler run. The defect is that the spelling holds its own key, so a fresh authorization for one intent is accepted as a new payment. The second request therefore carries a fresh signature, and the failure becomes a second charge."
+}

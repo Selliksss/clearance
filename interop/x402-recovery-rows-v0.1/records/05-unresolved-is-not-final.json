@@ -1,0 +1,56 @@
+{
+  "case": "unresolved_is_not_final",
+  "source_set": "x402-recovery",
+  "source_revision": "control13",
+  "status": "measured",
+  "expected": {
+    "firstCallStatus": 202,
+    "secondCallStatus": 503,
+    "thirdCallStatus": 503,
+    "fourthCallStatus": 503,
+    "crossingMoved": false,
+    "lastCheckedMoved": true,
+    "handlerRuns": 1,
+    "charges": 0,
+    "inProgressStatus": "null - the reference has no in-progress state, so every answer is graded",
+    "retryEverySeconds": "0 - the reference starts a check on every call, so graded retries need no gap",
+    "retryLimitSeconds": "null - the harness attempt cap is the only bound",
+    "outcome": "pass, fail, or undecided; a run that reaches the limit without a terminal answer is undecided, not failed",
+    "retryAfterRule": "recovery extension 0.11, 5.1(7): the in-progress answer says how long to wait, the unresolved answer carries no Retry-After"
+  },
+  "defect": "rewrites_the_crossing",
+  "variants": [
+    "check_twice"
+  ],
+  "rule": "an unresolved payment is not final, and the crossing is a fact. A later look may move the last-check timestamp; it must never move when the state crossed",
+  "expect": {
+    "firstCallStatus": 202,
+    "secondCallStatus": 503,
+    "thirdCallStatus": 503,
+    "fourthCallStatus": 503,
+    "crossingMoved": false,
+    "lastCheckedMoved": true,
+    "handlerRuns": 1,
+    "charges": 0,
+    "inProgressStatus": "null - the reference has no in-progress state, so every answer is graded",
+    "retryEverySeconds": "0 - the reference starts a check on every call, so graded retries need no gap",
+    "retryLimitSeconds": "null - the harness attempt cap is the only bound",
+    "outcome": "pass, fail, or undecided; a run that reaches the limit without a terminal answer is undecided, not failed",
+    "retryAfterRule": "recovery extension 0.11, 5.1(7): the in-progress answer says how long to wait, the unresolved answer carries no Retry-After"
+  },
+  "fails_when": "the server writes the unresolved timestamp again on every re-check, so a later reader can no longer say when the state actually crossed - every look at it rewrites it",
+  "measured_result": {
+    "behaves": {
+      "check_twice": "pass (crossing fixed, last-check moves, nothing re-run)"
+    },
+    "rewrites_the_crossing": {
+      "check_twice": "fail (the crossing moves with the look)"
+    }
+  },
+  "what_the_run_taught": "a retry is answered from the record and starts a check in the background, so the result of that check lands on the NEXT retry. Three calls are not enough to see it: the third starts the check and the fourth reports it. The first version of this case compared the wrong pair and failed the server that was behaving, which is the same lesson the pending case taught - when a case fails the subject that behaves, the stand-in is missing a state, not the expectation.",
+  "defects": [
+    "rewrites_the_crossing",
+    "never_stops_saying_in_progress",
+    "puts_retry_after_on_the_unresolved"
+  ]
+}

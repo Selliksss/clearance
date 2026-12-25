@@ -1,0 +1,35 @@
+{
+  "case": "pending_then_refused_without_transaction",
+  "source_set": "x402-recovery",
+  "source_revision": "control13",
+  "status": "measured",
+  "expected": {
+    "keyBlocked": true,
+    "retryStatus": 409,
+    "retryMustNotBe": 402,
+    "keyFreedBy": "none",
+    "answers": 0
+  },
+  "defect": "frees_on_refusal",
+  "variants": [
+    "pending_then_refused"
+  ],
+  "rule": "a refusal that carries no transaction identity is evidence about the repeat settle call, not about the pending transaction; the key frees when the chain answers, not when the facilitator changes its story",
+  "expect": {
+    "keyBlocked": true,
+    "retryStatus": 409,
+    "retryMustNotBe": 402,
+    "keyFreedBy": "none",
+    "answers": 0
+  },
+  "fails_when": "the server reads the facilitator's change of story as evidence that nothing landed and frees the key while the first transaction can still settle",
+  "measured_result": {
+    "behaves": {
+      "pending_then_refused": "pass (retry 409, key held, keyFreedBy none)"
+    },
+    "frees_on_refusal": {
+      "pending_then_refused": "fail (retry 402, keyFreedBy facilitator_refusal)"
+    }
+  },
+  "what_the_run_taught": "a server holding a pending settlement has to answer a repeat call without re-running the paid work, and the facilitator's later refusal has to reach it without changing the key's state. The first version of the subject had no held state at all, so the repeat was taken as a new payment and the case failed the server that was behaving."
+}
