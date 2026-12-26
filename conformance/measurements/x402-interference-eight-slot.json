@@ -43,18 +43,29 @@
       "verdict": "defect reproduces",
       "stranger_attempts": 8,
       "stranger_spend": "zero, no funds and no fee moved",
-      "owner_purchase": { "status": 402, "reason": "payment_identifier_exhausted" },
+      "owner_purchase": {
+        "status": 402,
+        "reason": "payment_identifier_exhausted"
+      },
       "chain_size_after_stranger_attempts": 0,
       "note": "Eight attempts were enough to fill every slot. The stranger learned nothing about the owner's purchase and still prevented the owner from paying. Interference without disclosure."
     },
     "v0.7.1": {
       "verdict": "fixed",
       "stranger_attempts": 40,
-      "owner_purchase": { "status": 200 },
-      "owner_second_request": { "status": 200 },
+      "owner_purchase": {
+        "status": 200
+      },
+      "owner_second_request": {
+        "status": 200
+      },
       "chain_size_after_stranger_attempts": 0,
       "chain_size_after_owner_purchases": 1,
-      "suite": { "tests": 166, "pass": 166, "fail": 0 },
+      "suite": {
+        "tests": 166,
+        "pass": 166,
+        "fail": 0
+      },
       "note": "Forty attempts by the stranger leave the owner able to pay twice, and the second request is answered from the recorded purchase rather than charged again."
     }
   },
@@ -66,5 +77,31 @@
     "on v0.6.0 it fails with 402 !== 200, and the refusal reason reads payment_identifier_exhausted",
     "at v0.7.1 the same test passes, and npm test reports 166 of 166"
   ],
-  "what_is_withheld": "The private service this was measured against, its operator and its own logs. The defect was reported to the maintainer, confirmed, fixed in 0.7.1, and the advisory carries credit to the reporter. No reproducing payload against a live service is published here; the test above runs against the library's own in-memory world."
+  "what_is_withheld": "The private service this was measured against, its operator and its own logs. The defect was reported to the maintainer, confirmed, fixed in 0.7.1, and the advisory carries credit to the reporter. No reproducing payload against a live service is published here; the test above runs against the library's own in-memory world.",
+  "legacy_namespace_probe": {
+    "question": "A pre-upgrade purchase is keyed on (payTo, id) with no payer in the key. Does that namespace let a stranger reopen the eight-slot hole for an owner with history?",
+    "answer": "No, and the run is below.",
+    "run": {
+      "steps": [
+        "the owner buys with the identifier, and the record is written where 0.7.0 wrote it: x402pid_<sha256(payTo\\0id)>_0",
+        "a stranger then makes 40 failed attempts carrying the same identifier",
+        "the owner retries"
+      ],
+      "observed": {
+        "legacy_slot_written": "x402pid_4e17590767c359d6b63105e4d0ff09cb03841cb5_0",
+        "stranger_attempts": 40,
+        "owner_retry": {
+          "status": 200,
+          "body": {
+            "answer": "answer to a",
+            "run": 1
+          }
+        },
+        "chain_size": 1
+      }
+    },
+    "mechanism": "pidOwner decides exhaustion from the new payer-scoped namespace alone. The legacy namespace is consulted afterwards and can only return a purchase the caller already owns, filtered on snap.quote.payer. It can never return exhausted, and a stranger's attempts are written into the new namespace, where the payer is part of the key. The legacy path is therefore read-only for the caller, and a record once written is not evicted, because slots are filled first-free and never reused.",
+    "residual_named": "A legacy identifier used by more than eight distinct verified payers before the upgrade could put a payer's own record outside the eight slots, and then it would not be found. That needs eight different payers on one client-chosen identifier, and it still lets a stranger neither claim nor block anything.",
+    "raised_by": "VoiceScapee, x402-foundation/x402 issue 4774, 2026-12-26"
+  }
 }
