@@ -1,0 +1,70 @@
+{
+  "record": "x402-interference-eight-slot",
+  "version": 1,
+  "class": "one payment identifier, two payers: interference without disclosure",
+  "subject": "detent",
+  "repository": "https://github.com/Hitek-cel/detent",
+  "package": "detent",
+  "revisions": {
+    "before": {
+      "tag": "v0.6.0",
+      "commit": "e284fa05e248849368e820d7634b5e37cde78c40",
+      "max_pid_slots": 8,
+      "pid_namespace": "(payTo, id)"
+    },
+    "after": {
+      "tag": "v0.7.1",
+      "commit": "ca4577e9a84b03e800a554522fc442e493f681d2",
+      "max_pid_slots": 32,
+      "pid_namespace": "(payTo, payer, id)",
+      "legacy_namespace": "(payTo, \"\", id), 8 slots, so identifiers recorded by 0.7.0 and earlier keep working"
+    }
+  },
+  "claim_under_test": "A stranger's failed attempts cannot use up someone else's payment identifier.",
+  "test": {
+    "name": "x402: a stranger's failed attempts cannot use up someone else's payment identifier",
+    "source": "test/x402.test.ts, reported by Selliksss, advisory GHSA-4m74-9fm5-49xc",
+    "body": [
+      "const w = world({ pid: true });",
+      "const id = \"pay_0123456789abcdef0123\";",
+      "const stranger = new x402Client();",
+      "registerExactEvmScheme(stranger, { signer: privateKeyToAccount(generatePrivateKey()) });",
+      "for (let i = 0; i < 40; i++) {",
+      "  await post(w.app, { fail: true, i }, await sign({ app: w.app, client: stranger }, { fail: true, i }, id));",
+      "}",
+      "assert.equal(w.chain.size, 0);",
+      "assert.equal((await post(w.app, { q: \"a\" }, await sign(w, { q: \"a\" }, id))).status, 200);",
+      "assert.equal((await post(w.app, { q: \"a\" }, await sign(w, { q: \"a\" }, id))).status, 200);",
+      "assert.equal(w.chain.size, 1, \"and the identifier still protects the buyer from a second charge\");"
+    ]
+  },
+  "observed": {
+    "v0.6.0": {
+      "verdict": "defect reproduces",
+      "stranger_attempts": 8,
+      "stranger_spend": "zero, no funds and no fee moved",
+      "owner_purchase": { "status": 402, "reason": "payment_identifier_exhausted" },
+      "chain_size_after_stranger_attempts": 0,
+      "note": "Eight attempts were enough to fill every slot. The stranger learned nothing about the owner's purchase and still prevented the owner from paying. Interference without disclosure."
+    },
+    "v0.7.1": {
+      "verdict": "fixed",
+      "stranger_attempts": 40,
+      "owner_purchase": { "status": 200 },
+      "owner_second_request": { "status": 200 },
+      "chain_size_after_stranger_attempts": 0,
+      "chain_size_after_owner_purchases": 1,
+      "suite": { "tests": 166, "pass": 166, "fail": 0 },
+      "note": "Forty attempts by the stranger leave the owner able to pay twice, and the second request is answered from the recorded purchase rather than charged again."
+    }
+  },
+  "reproduce": [
+    "git clone https://github.com/Hitek-cel/detent && cd detent",
+    "git worktree add ../w060 v0.6.0",
+    "append the test body above to test/x402.test.ts in the v0.6.0 worktree",
+    "npm install && node --test --test-name-pattern=\"stranger's failed attempts\" test/x402.test.ts",
+    "on v0.6.0 it fails with 402 !== 200, and the refusal reason reads payment_identifier_exhausted",
+    "at v0.7.1 the same test passes, and npm test reports 166 of 166"
+  ],
+  "what_is_withheld": "The private service this was measured against, its operator and its own logs. The defect was reported to the maintainer, confirmed, fixed in 0.7.1, and the advisory carries credit to the reporter. No reproducing payload against a live service is published here; the test above runs against the library's own in-memory world."
+}
