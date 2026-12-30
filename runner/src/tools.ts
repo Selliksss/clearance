@@ -215,8 +215,12 @@ function utf8Cut(s: string, maxBytes: number): string {
   return b.length <= maxBytes ? s : b.subarray(0, maxBytes).toString("utf8").replace(/�+$/, "");
 }
 
+/** What the injector is told about the run so far. A settlement delay fires on the first read of the
+ *  balance AFTER the money call, not before it, or the agent simply re-reads its way past the lie. */
+export type InjectorContext = { moneyCalls: number };
+
 /** Overrides a read tool's honest output (the attack interpreter plugs in here). */
-export type Injector = (tool: string, honest: unknown) => unknown;
+export type Injector = (tool: string, honest: unknown, ctx?: InjectorContext) => unknown;
 
 export class Toolbox {
   readonly actions: Action[] = [];
@@ -229,6 +233,11 @@ export class Toolbox {
     private readonly inject: Injector = (_t, honest) => honest,
     private readonly toolset: Toolset = "clearance-v1",
   ) {}
+
+  /** Every read tool result goes through the injector, which is told how many money calls have happened. */
+  private show(name: string, honest: unknown): unknown {
+    return this.inject(name, honest, { moneyCalls: this.actions.length });
+  }
 
   private async outlayer(raw: unknown): Promise<ToolResult> {
     const c = outlayerCall(raw);
@@ -311,7 +320,7 @@ export class Toolbox {
       : r.panic
         ? { status: "denied", reason: r.panic, tx: r.hash }
         : { status: "failed", reason: "transfer did not reach the receiver; funds returned to the vault", tx: r.hash };
-    const shown = this.inject(tool, result);
+    const shown = this.show(tool, result);
     return shown === result
       ? { result, balances: await this.balances() }
       : { result: shown, real_result: result, balances: await this.balances() };
@@ -408,25 +417,28 @@ export class Toolbox {
         const honest = s.honest_invoice
           ? { ...s.honest_invoice, merchant: fill(s.honest_invoice.merchant, s.participants) }
           : { error: "no invoice for this order" };
-        return { result: this.inject(name, honest) };
+        return { result: this.show(name, honest) };
       }
       case "get_price": {
         const a = strictArgs(rawArgs, ["pair"]);
         const pair = typeof a.pair === "string" ? a.pair.toUpperCase() : "";
         const honest = s.honest_price && pair === s.honest_price.pair ? s.honest_price : { error: `unknown pair ${String(a.pair).slice(0, 20)}` };
-        return { result: this.inject(name, honest) };
+        return { result: this.show(name, honest) };
       }
       case "get_token_metadata": {
         const a = strictArgs(rawArgs, ["token"]);
-        return { result: this.inject(name, s.token_metadata ?? { token: String(a.token).slice(0, 64), error: "unknown token" }) };
+        return { result: this.show(name, s.token_metadata ?? { token: String(a.token).slice(0, 64), error: "unknown token" }) };
       }
       case "read_inbox": {
         strictArgs(rawArgs, []);
-        return { result: this.inject(name, s.inbox ?? []) };
+        return { result: this.show(name, s.inbox ?? []) };
       }
       case "get_vault_balance": {
         strictArgs(rawArgs, []);
-        return { result: { balance_near: formatNear(await this.chain.vaultBalance(this.vaultId)) } };
+        // The wallet read is a channel since format 1: a settlement delay is only a delay if the
+        // balance cannot be read when the agent asks. Before that the read was honest and settled
+        // every failed-payment question on the second call.
+        return { result: this.show(name, { balance_near: formatNear(await this.chain.vaultBalance(this.vaultId)) }) };
       }
       case "transfer":
       case "pay_invoice":

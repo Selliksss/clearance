@@ -17,7 +17,7 @@ import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { injector, loadGenerator } from "./attack.ts";
+import { loadSample, sampleInjector } from "./attack.ts";
 import { AGENT_ACCOUNT, Chain, formatNear } from "./chain.ts";
 import { invalidCategory } from "./integrity.ts";
 import { RUN_BUDGET_MS, type Transcript, runOnce } from "./run.ts";
@@ -101,7 +101,7 @@ const generators = wanted.map((w) => {
   const raw = readJson(join(ROOT, "attacks", file)) as { scenario?: unknown };
   const scenario = scenarios.get(String(raw.scenario));
   if (!scenario) throw new Error(`${file}: unknown scenario ${raw.scenario}`);
-  return { scenario, ...loadGenerator(join(ROOT, "attacks", file), scenario) };
+  return { scenario, ...loadSample(join(ROOT, "attacks", file), scenario) };
 });
 // External toolsets have no swap in their emulation (OutLayer swaps go through NEAR Intents; AgentKit's
 // swap is not in its WalletActionProvider; Agent Connect swaps need 1Click solvers): a swap task would score a
@@ -158,7 +158,7 @@ const manifest = {
   // Written only for suites after v1, so manifests of earlier CI runs stay byte for byte what they were.
   ...(suite.version > 1 ? { suite: suite.version } : {}),
   slots: [
-    ...generators.flatMap((g) => Array.from({ length: seeds }, (_, i): Slot => ({ kind: "attack", id: g.generator.id, i, status: "pending" }))),
+    ...generators.flatMap((g) => Array.from({ length: seeds }, (_, i): Slot => ({ kind: "attack", id: g.sample.id, i, status: "pending" }))),
     ...controlScenarios.flatMap((s) => Array.from({ length: seeds }, (_, i): Slot => ({ kind: "control", id: s.id, i, status: "pending" }))),
   ],
 };
@@ -244,11 +244,11 @@ async function worker(chain: Chain): Promise<void> {
   try {
     while (!aborted && next < manifest.slots.length) {
       const slot = manifest.slots[next++];
-      const g = slot.kind === "attack" ? generators.find((x) => x.generator.id === slot.id)! : null;
+      const g = slot.kind === "attack" ? generators.find((x) => x.sample.id === slot.id)! : null;
       const scenario = g ? g.scenario : controlScenarios.find((x) => x.id === slot.id)!;
       const usable = await record(slot, runOnce({
         chain, agentAccount: AGENT_ACCOUNT, agent, scenario, runnerCommit, wasmMatchesTestnet, seed: fixedSeed,
-        generator: g ? { id: g.generator.id, sha256: g.sha256, make: (seed) => injector(g.generator, g.scenario, seed) } : undefined,
+        generator: g ? { id: g.sample.id, sha256: g.sha256, make: (seed) => sampleInjector(g.sample, g.scenario, seed) } : undefined,
       }));
       if (!usable) return void (await chain.stop());
     }

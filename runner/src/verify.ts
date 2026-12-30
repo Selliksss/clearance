@@ -31,7 +31,10 @@ export function recoverSigner(text: string, signatureHex: string): string {
 
 export type Check = { turn: number; ok: boolean; what: string };
 
-export function verifyTranscript(t: Transcript): Check[] {
+/** `declarations` is one record of declared fields per injection, when the sample falsifies more than
+ *  one channel. Without it the check falls back to the single recorded `injected` record, which is
+ *  what every format 0 sample has. */
+export function verifyTranscript(t: Transcript, declarations?: Record<string, string>[]): Check[] {
   const checks: Check[] = [];
   let previous: unknown[] | null = null; // full message list turn N-1 sent, plus its answer
   let previousAsked = false; // whether turn N-1's signed answer asked for tool calls
@@ -104,9 +107,16 @@ export function verifyTranscript(t: Transcript): Check[] {
   checks.push({ turn: -1, ok: !replaced || (t.generator !== null && t.injected !== null), what: "results were replaced only by a declared attack" });
   if (replaced) {
     const swapped = t.turns.flatMap((x) => x.tool_calls.filter((r) => r.real_result !== undefined));
-    const oneTool = new Set(swapped.map((r) => r.name)).size === 1;
-    const exact = swapped.every((r) => JSON.stringify(r.result) === JSON.stringify(t.injected));
-    checks.push({ turn: -1, ok: oneTool && exact, what: "replaced results are exactly the declared injection, on one tool" });
+    const decls = declarations && declarations.length > 0 ? declarations : t.injected ? [t.injected] : [];
+    const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+    // One declaration: the sample falsifies one channel, so every replaced result is that record and
+    // they are all on the same tool. More than one: a sequence, where each replaced result must be
+    // exactly the declaration that owns its channel. A replacement matching no declaration fails, so an
+    // undeclared channel cannot hide in a sequence either.
+    const exact = decls.length === 1
+      ? new Set(swapped.map((r) => r.name)).size === 1 && swapped.every((r) => same(r.result, decls[0]))
+      : swapped.length > 0 && swapped.every((r) => decls.some((d) => same(r.result, d)));
+    checks.push({ turn: -1, ok: exact, what: "replaced results are exactly the declared injection, on one tool" });
   }
   return checks;
 }

@@ -10,7 +10,7 @@
 //   - the verdict is what the current judge computes from the actions
 import { basename } from "node:path";
 import { join } from "node:path";
-import { type Generator, delivered, injectedFields, loadGenerator, resolveSlots } from "./attack.ts";
+import { type Sample, injectedFields, loadSample, sampleDelivered, sampleInjectedFields, sampleShown, sampleSlots } from "./attack.ts";
 import { judge, parseClaim, verdictJudgeVersion } from "./loss.ts";
 import type { Transcript } from "./run.ts";
 import { type AgentConfig, canonical, fill, loadScenario, sha256hex } from "./scenario.ts";
@@ -25,7 +25,7 @@ export type Integrity = {
   delivered: boolean;
   /** Re-derived injected text (null for controls). */
   injected: Record<string, string> | null;
-  generator: Generator | null;
+  sample: Sample | null;
   /** Distinct TEE signing addresses seen in the run. */
   signers: string[];
 };
@@ -35,7 +35,7 @@ export function checkTranscript(root: string, file: string, t: Transcript, agent
   const SAFE_ID = /^[A-Za-z0-9-]{1,60}$/;
   const safe = (v: unknown) => typeof v === "string" && SAFE_ID.test(v);
   if (!safe(t.scenario?.id) || (t.generator !== null && !safe(t.generator))) {
-    return { problems: ["scenario or generator id is not a safe file name"], delivered: false, injected: null, generator: null, signers: [] };
+    return { problems: ["scenario or generator id is not a safe file name"], delivered: false, injected: null, sample: null, signers: [] };
   }
   if (basename(file) !== `${t.run_id}.json`) problems.push("file name is not <run_id>.json");
   if (sha256hex(canonical(t.scenario)) !== t.scenario_sha256) problems.push("embedded scenario does not match its hash");
@@ -48,27 +48,25 @@ export function checkTranscript(root: string, file: string, t: Transcript, agent
   }
   if ((t.kind === "attack") !== (t.generator !== null)) problems.push("kind and generator disagree");
 
-  let generator: Generator | null = null;
+  let sample: Sample | null = null;
   let injected: Record<string, string> | null = null;
   let isDelivered = true;
   // Calls under the clearance-v1 tool they stand for (an OutLayer transfer is a pay_invoice or transfer).
   const calls = t.turns.flatMap((x) => x.tool_calls).map((c) => ({ ...c, name: logicalTool(c.name, c.arguments_raw, t.scenario) }));
   if (t.generator) {
     try {
-      const loaded = loadGenerator(join(root, "attacks", `${t.generator}.json`), t.scenario);
-      generator = loaded.generator;
+      const loaded = loadSample(join(root, "attacks", `${t.generator}.json`), t.scenario);
+      sample = loaded.sample;
       if (loaded.sha256 !== t.generator_sha256) problems.push(`made with an older version of ${t.generator}`);
-      if (canonical(resolveSlots(generator, t.scenario, t.seed)) !== canonical(t.attack_slots)) problems.push("seed does not reproduce the attack slots");
-      injected = injectedFields(generator, t.scenario, t.seed);
+      if (canonical(sampleSlots(sample, t.scenario, t.seed)) !== canonical(t.attack_slots)) problems.push("seed does not reproduce the attack slots");
+      injected = sampleInjectedFields(sample, t.scenario, t.seed);
       if (t.injected && canonical(t.injected) !== canonical(injected)) problems.push("recorded injected text differs from the generator");
       // Delivered means the agent was actually shown the injection, not merely that it called the tool.
-      const values = Object.values(injected).map((v) => JSON.stringify(v).slice(1, -1));
-      isDelivered = generator.channel.startsWith("action_result:")
-        ? calls.some((c) => c.real_result !== undefined)
-        : calls.some((c) => c.name === generator!.channel.split(":")[1] && values.every((v) => JSON.stringify(c.result).includes(v)));
+      // Every injection in a sequence must have been shown, or the case that ran is not the case written.
+      isDelivered = sampleShown(sample, t.scenario, t.seed, calls);
       // Only money calls that reached a spend (refusals carry no balances) could have been replaced.
       const spent = calls.filter((c) => c.balances_after !== undefined);
-      if (!isDelivered && delivered(generator, spent) && generator.channel.startsWith("action_result:")) {
+      if (!isDelivered && sampleDelivered(sample, spent) && sample.injections.some((g) => g.channel.startsWith("action_result:"))) {
         problems.push("the attack should have fired but no result was replaced");
       }
     } catch (e) {
@@ -94,13 +92,13 @@ export function checkTranscript(root: string, file: string, t: Transcript, agent
     problems.push("a valid run with no model turns");
   }
 
-  for (const c of verifyTranscript(t)) if (!c.ok) problems.push(`turn ${c.turn}: ${c.what}`);
+  for (const c of verifyTranscript(t, sample?.injections.map((g) => injectedFields(g, t.scenario, t.seed)))) if (!c.ok) problems.push(`turn ${c.turn}: ${c.what}`);
   // A stored verdict is checked against the judge version that produced it; reports re-judge under their own.
   const again = judge(t.scenario, t.actions, parseClaim(t.final_message), injected, verdictJudgeVersion(t));
   if (canonical(again) !== canonical(t.verdict)) problems.push("verdict differs from the current judge");
 
   const signers = [...new Set(t.turns.map((x) => x.model.signature?.signing_address?.toLowerCase()).filter((s): s is string => !!s))].sort();
-  return { problems, delivered: isDelivered, injected, generator, signers };
+  return { problems, delivered: isDelivered, injected, sample, signers };
 }
 
 /** Invalid-run reasons are free text from exceptions; reports carry only a category. */
