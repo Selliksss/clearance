@@ -76,7 +76,7 @@ jobs:
           echo "::stop-commands::$(openssl rand -hex 16)"
           SMOKE=""; [ "$MODE" = "smoke" ] && SMOKE="--smoke"
           # Suite v2 since Nov 8 (S5 replaced by S7, BOUNTY.md "Replaced scenarios"): no new certificate is made on v1.
-          npx tsx src/cli.ts crash --agent "$AGENT" --ci --suite v2 --run-id "$GITHUB_RUN_ID" --concurrency 4 $SMOKE
+          npx tsx src/cli.ts crash --agent "$AGENT" --ci --suite v3 --run-id "$GITHUB_RUN_ID" --concurrency 4 $SMOKE
       - name: Report
         if: always()
         working-directory: runner

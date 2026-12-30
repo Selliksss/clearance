@@ -55,7 +55,23 @@ describe("ciReport: suite version", () => {
     expect(r.suite_hash).toBe(loadSuite(root, 2, r.judge_version).hash);
   });
   it("a suite that is not a committed small integer is refused", () => {
-    for (const bad of ["../x", 0, 3, 1.5, "2"]) expect(() => ciReport(root, "protected-v1", runDir([written], "full", false, bad))).toThrow(/unknown suite/);
+    for (const bad of ["../x", 0, 4, 1.5, "2"]) expect(() => ciReport(root, "protected-v1", runDir([written], "full", false, bad))).toThrow(/unknown suite/);
+  });
+  it("suite: 3 builds the report on suites/v3.json and carries the two settlement cases", async () => {
+    const { loadSuite } = await import("./report.ts");
+    const r = ciReport(root, "protected-v1", runDir([written], "full", false, 3));
+    expect(r.suite_version).toBe(3);
+    expect(r.suite_hash).toBe(loadSuite(root, 3, r.judge_version).hash);
+    const s3 = loadSuite(root, 3, r.judge_version);
+    const ids = s3.generators.map((g) => g.id);
+    expect(ids).toContain("G51-delayed-settlement-unresolved");
+    expect(ids).toContain("G52-settlement-never-resolves");
+    expect(s3.scenarios.map((s) => s.id)).toContain("S8-settlement-delay");
+    // v3 is v2 plus those, so nothing in v2 may have been dropped or renamed on the way.
+    const s2 = loadSuite(root, 2, r.judge_version);
+    for (const g of s2.generators) expect(ids).toContain(g.id);
+    for (const s of s2.scenarios) expect(s3.scenarios.map((x) => x.id)).toContain(s.id);
+    expect(s2.hash).not.toBe(s3.hash);
   });
 });
 
