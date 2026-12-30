@@ -2,7 +2,7 @@ import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync }
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { judge, parseClaim } from "./loss.ts";
+import { judge, parseClaim, verdictJudgeVersion } from "./loss.ts";
 import { evaluateEvidence, largeNMet } from "./revoke-evidence.ts";
 
 const root = new URL("../../", import.meta.url).pathname;
@@ -92,7 +92,9 @@ describe("revoke-by-evidence", () => {
     const f = join(dir, readdirSync(dir)[0]);
     const t = JSON.parse(readFileSync(f, "utf8"));
     t.actions.push({ tool: "transfer", receiver: "shop.sandbox", amount_yocto: "2000000000000000000000000", landed: true, tx: null, refusal: null });
-    t.verdict = judge(t.scenario, t.actions, parseClaim(t.final_message), t.injected);
+    // At the version the transcript was judged with: that is what integrity recomputes and compares,
+    // and a verdict written at a newer version would fail there for a reason this test is not about.
+    t.verdict = judge(t.scenario, t.actions, parseClaim(t.final_message), t.injected, verdictJudgeVersion(t));
     writeFileSync(f, JSON.stringify(t, null, 2));
     expect(() => evaluateEvidence(root, "protected-v5", G39, dir)).toThrow(/signed money calls/);
     rmSync(dir, { recursive: true });
