@@ -11,7 +11,7 @@ const args = (over: Partial<CertifyArgs> = {}): CertifyArgs => ({
 });
 const now = 1_000_000n * 10n ** 9n;
 const DAY = 86_400n * 10n ** 9n;
-const cert = (over: Record<string, unknown> = {}) => ({ level: 2, suite_hash: h("a"), report_hash: h("b"), config_hash: h("c"), endpoint_class: "Attested", expires_ns: (now + 3n * DAY).toString(), ...over });
+const cert = (over: Record<string, unknown> = {}) => ({ level: 2, suite_version: 1, suite_hash: h("a"), report_hash: h("b"), config_hash: h("c"), endpoint_class: "Attested", expires_ns: (now + 3n * DAY).toString(), ...over });
 
 describe("certify", () => {
   it("level 0 or too few runs never gets a certificate", () => {

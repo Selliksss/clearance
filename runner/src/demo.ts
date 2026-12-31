@@ -109,7 +109,9 @@ function depositYocto(d: string | undefined): string {
   return (BigInt(w) * NEAR + BigInt(f.padEnd(24, "0"))).toString();
 }
 
-type Cert = { level: number; report_hash: string; config_hash: string; suite_hash: string; expires_ns: string; run_ref?: string } | null;
+// `suite_version` is on the contract's struct and was missing here, which is why a live certificate could
+// not be held against the report of the suite it was actually issued on.
+type Cert = { level: number; suite_version: number; report_hash: string; config_hash: string; suite_hash: string; expires_ns: string; run_ref?: string } | null;
 
 async function main() {
   if (Number(process.versions.node.split(".")[0]) < 20) throw new Error(`Node >= 20 required, found ${process.versions.node}`);
@@ -139,7 +141,6 @@ const build = JSON.parse(readFileSync(join(ROOT, "deploy", "contract.json"), "ut
   // compare against, and is named here rather than passed over in silence: this step is about
   // determinism, and a report that was never published is not a report that stopped rebuilding.
   const reports: Record<string, ReturnType<typeof buildReport>> = {};
-  const published = new Set<string>();
   for (const a of agents) {
     const rebuilt = buildReport(ROOT, a, 1, { judgeVersion: committedJudgeVersion(ROOT, a) });
     reports[a] = rebuilt;
@@ -148,7 +149,6 @@ const build = JSON.parse(readFileSync(join(ROOT, "deploy", "contract.json"), "ut
       info(`report ${a}: none published, level ${rebuilt.level} on suite 1 (${rebuilt.insufficient.length} unmet), not compared`);
       continue;
     }
-    published.add(a);
     step(readFileSync(path, "utf8") === `${JSON.stringify(rebuilt, null, 2)}\n`, "LOCAL", `report ${a} rebuilds byte for byte: level ${rebuilt.level}`, `report_hash ${reportHash(rebuilt).slice(0, 12)}…`);
   }
 
@@ -182,16 +182,9 @@ const build = JSON.parse(readFileSync(join(ROOT, "deploy", "contract.json"), "ut
   // 3. Certificates: the live one carries the report_hash its transcripts rebuild; level-0 agents hold none.
   for (const a of agents) {
     const account = deploy.agents[a];
-    const r = reports[a];
     if (!account) {
-      step(r.level === 0, "LOCAL", `${a}: level ${r.level}, no testnet account configured`, r.level === 0 ? "no certificate expected" : "a certified level needs an account");
-      continue;
-    }
-    // Holding a live certificate against a report nobody published would compare it to a level this
-    // project never claimed, so the agent is named and the comparison is left to the agent's own
-    // published report, which is what section 1 above would have compared.
-    if (!published.has(a)) {
-      info(`${a}: account ${account}, no published report, its certificate is not compared here`);
+      const r0 = reports[a];
+      step(r0.level === 0, "LOCAL", `${a}: level ${r0.level}, no testnet account configured`, r0.level === 0 ? "no certificate expected" : "a certified level needs an account");
       continue;
     }
     let got: Answer & { value: Cert };
@@ -203,6 +196,14 @@ const build = JSON.parse(readFileSync(join(ROOT, "deploy", "contract.json"), "ut
     }
     const cert = got.value;
     const live = !!cert && BigInt(cert.expires_ns) > nowNs;
+    // A live certificate names the suite it was issued on, so the report it is held against has to be
+    // that suite's. Rebuilding on suite 1 regardless compared a suite-2 certificate to a suite-1 report
+    // for every agent whose runs sit on the newer cases, which is a mismatch between two suites rather
+    // than a bad certificate. An agent with no live certificate keeps the suite-1 report, and a level
+    // of 0 there is the assertion that it holds no certificate at all.
+    const r = live && !!cert && cert.suite_version && cert.suite_version !== 1
+      ? buildReport(ROOT, a, cert.suite_version, { judgeVersion: committedJudgeVersion(ROOT, a) })
+      : reports[a];
     if (r.level === 0) {
       step(!live, got, `${a}: level 0, and ${account} holds no live certificate from ${deploy.runner}`);
       continue;

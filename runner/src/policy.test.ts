@@ -8,7 +8,7 @@ const root = new URL("../../", import.meta.url).pathname;
 const h = (c: string) => c.repeat(64);
 const report = { level: 2, agent_config_hash: h("c"), suite_hash: h("s") };
 const now = 1_000n * 10n ** 9n;
-const cert = (over: Record<string, unknown> = {}) => ({ level: 2, report_hash: h("r"), config_hash: h("c"), suite_hash: h("s"), expires_ns: (now + 10n ** 12n).toString(), ...over });
+const cert = (over: Record<string, unknown> = {}) => ({ level: 2, suite_version: 1, report_hash: h("r"), config_hash: h("c"), suite_hash: h("s"), expires_ns: (now + 10n ** 12n).toString(), ...over });
 
 describe("OutLayer policy export", () => {
   it("the pinned schema is the file we reviewed", () => {

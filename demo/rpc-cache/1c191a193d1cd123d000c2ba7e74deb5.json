@@ -1,0 +1,21 @@
+{
+ "method": "query",
+ "params": {
+  "request_type": "call_function",
+  "finality": "final",
+  "account_id": "clearance-dev.testnet",
+  "method_name": "get_cert",
+  "args_base64": "eyJhZ2VudCI6ImNsZWFyYW5jZS1hZ2VudC12OC50ZXN0bmV0Iiwic2lnbmVyIjoibHQtZG9wdXNrLXJ1bm5lci1zaWduZXIudGVzdG5ldCJ9"
+ },
+ "result": {
+  "block_hash": "6cWadSXZaxotu3cKMRwi7WYhhgJtFXA7SLvQvhVkgeCt",
+  "block_height": 284623651,
+  "logs": [],
+  "result": [
+   110,
+   117,
+   108,
+   108
+  ]
+ }
+}

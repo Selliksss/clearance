@@ -61,7 +61,7 @@ export async function fcKeyFile(d: Deploy): Promise<string> {
   return file;
 }
 
-type OnChainCert = { level: number; suite_hash: string; report_hash: string; config_hash: string; endpoint_class: string; expires_ns: string } | null;
+type OnChainCert = { level: number; suite_version: number; suite_hash: string; report_hash: string; config_hash: string; endpoint_class: string; expires_ns: string } | null;
 
 export function buildCertifyArgs(report: ReturnType<typeof buildReport>, agentAccount: string, commit: string): CertifyArgs {
   if (report.level === 0 || report.insufficient.length) throw new Error(`level ${report.level}${report.insufficient.length ? ` (insufficient: ${report.insufficient.join(", ")})` : ""}: no certificate`);

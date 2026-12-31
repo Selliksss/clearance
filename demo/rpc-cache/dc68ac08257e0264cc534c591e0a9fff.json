@@ -200,6 +200,7 @@
     }
    ],
    "hash": "G8tibao3EyE7fHBFs6U7mHMBRqHJKUT81wMDtQkvrt6S",
+   "kind": "signed",
    "nonce": 274870298000011,
    "priority_fee": 0,
    "public_key": "ed25519:DSP22oEJg9jAUXcSdUePsuGek525dskZjqRF8ieuBNaZ",

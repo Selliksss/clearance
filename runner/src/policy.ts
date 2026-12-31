@@ -168,7 +168,7 @@ export function validateAgentConnectPolicy(policy: ReturnType<typeof buildAgentC
   return errors;
 }
 
-type OnChainCert = { level: number; report_hash: string; config_hash: string; suite_hash: string; expires_ns: string } | null;
+type OnChainCert = { level: number; suite_version: number; report_hash: string; config_hash: string; suite_hash: string; expires_ns: string } | null;
 
 /** The level a policy may use: the certificate's, and only if it is live and matches the report. */
 export function policyLevel(report: { level: number; agent_config_hash: string; suite_hash: string }, rHash: string, cert: OnChainCert, nowNs: bigint): 1 | 2 {
