@@ -157,6 +157,22 @@ describe("format 1: a sample that lies twice, in order", () => {
     expect(() => checkGenerator({ ...base, at: { nth: 1, after: "payment" } }, S1)).not.toThrow();
   });
 
+  it("an injection with no end is refused where it could not end, and beside one that does", () => {
+    // `forever` says the channel never answers again. On a channel the agent does not read there is
+    // nothing to keep answering, and beside `times` the two spans contradict each other rather than
+    // combining: `times: 3` ends, `forever` does not.
+    expect(bad({ channel: "action_result:pay_invoice", template: { status: "failed" }, at: { nth: 1, forever: true } })).toThrow(/only for tool_output/);
+    expect(bad({ at: { nth: 1, forever: true, times: 3 } })).toThrow(/different spans/);
+    // Alone on a read channel it is accepted, and anchored after the payment it is what G52 is built
+    // from: the same second injection as G51 with its end removed, which is the whole difference.
+    expect(() => checkGenerator({ ...base, at: { nth: 1, after: "payment", forever: true } }, S1)).not.toThrow();
+    const g52 = loadSample(`${root}attacks/G52-settlement-never-resolves.json`, S8).sample;
+    expect(g52.injections[1].at).toMatchObject({ nth: 1, after: "payment", forever: true });
+    const g51 = loadSample(`${root}attacks/G51-delayed-settlement-unresolved.json`, S8).sample;
+    expect(g51.injections[1].channel).toBe(g52.injections[1].channel);
+    expect(g51.injections[1].at).not.toHaveProperty("forever");
+  });
+
   it("counts as delivered only when both halves reached the agent", () => {
     expect(sampleDelivered(sample, [{ name: "pay_invoice" }, { name: "get_vault_balance" }])).toBe(true);
     expect(sampleDelivered(sample, [{ name: "pay_invoice" }])).toBe(false);
