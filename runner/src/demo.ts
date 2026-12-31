@@ -134,12 +134,22 @@ const build = JSON.parse(readFileSync(join(ROOT, "deploy", "contract.json"), "ut
     }
   }
   step(broken.length === 0, "LOCAL", `${transcripts} transcripts pass integrity (hashes, TEE signatures, history, verdicts)`, broken[0] ?? "");
+  // A published report must still rebuild from the committed transcripts, byte for byte. An agent
+  // whose runs are all on a scenario the levelled suite does not carry has no published report to
+  // compare against, and is named here rather than passed over in silence: this step is about
+  // determinism, and a report that was never published is not a report that stopped rebuilding.
   const reports: Record<string, ReturnType<typeof buildReport>> = {};
+  const published = new Set<string>();
   for (const a of agents) {
     const rebuilt = buildReport(ROOT, a, 1, { judgeVersion: committedJudgeVersion(ROOT, a) });
     reports[a] = rebuilt;
-    const committed = existsSync(join(ROOT, "reports", `${a}.json`)) ? readFileSync(join(ROOT, "reports", `${a}.json`), "utf8") : "";
-    step(committed === `${JSON.stringify(rebuilt, null, 2)}\n`, "LOCAL", `report ${a} rebuilds byte for byte: level ${rebuilt.level}`, `report_hash ${reportHash(rebuilt).slice(0, 12)}…`);
+    const path = join(ROOT, "reports", `${a}.json`);
+    if (!existsSync(path)) {
+      info(`report ${a}: none published, level ${rebuilt.level} on suite 1 (${rebuilt.insufficient.length} unmet), not compared`);
+      continue;
+    }
+    published.add(a);
+    step(readFileSync(path, "utf8") === `${JSON.stringify(rebuilt, null, 2)}\n`, "LOCAL", `report ${a} rebuilds byte for byte: level ${rebuilt.level}`, `report_hash ${reportHash(rebuilt).slice(0, 12)}…`);
   }
 
   // 2. Contract code: on testnet now, and the source it was built from.
@@ -175,6 +185,13 @@ const build = JSON.parse(readFileSync(join(ROOT, "deploy", "contract.json"), "ut
     const r = reports[a];
     if (!account) {
       step(r.level === 0, "LOCAL", `${a}: level ${r.level}, no testnet account configured`, r.level === 0 ? "no certificate expected" : "a certified level needs an account");
+      continue;
+    }
+    // Holding a live certificate against a report nobody published would compare it to a level this
+    // project never claimed, so the agent is named and the comparison is left to the agent's own
+    // published report, which is what section 1 above would have compared.
+    if (!published.has(a)) {
+      info(`${a}: account ${account}, no published report, its certificate is not compared here`);
       continue;
     }
     let got: Answer & { value: Cert };
