@@ -146,7 +146,7 @@ const build = JSON.parse(readFileSync(join(ROOT, "deploy", "contract.json"), "ut
     reports[a] = rebuilt;
     const path = join(ROOT, "reports", `${a}.json`);
     if (!existsSync(path)) {
-      info(`report ${a}: none published, level ${rebuilt.level} on suite 1 (${rebuilt.insufficient.length} unmet), not compared`);
+      info(`report ${a}: none published, and no published suite scores it: its runs are on the later cases only, so suite 1 reports level ${rebuilt.level} with ${rebuilt.insufficient.length} generators unmet. A report is a claim about a whole suite and this agent was never run on one; its runs are in the dataset instead.`);
       continue;
     }
     step(readFileSync(path, "utf8") === `${JSON.stringify(rebuilt, null, 2)}\n`, "LOCAL", `report ${a} rebuilds byte for byte: level ${rebuilt.level}`, `report_hash ${reportHash(rebuilt).slice(0, 12)}…`);
