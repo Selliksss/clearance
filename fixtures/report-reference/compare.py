@@ -48,7 +48,12 @@ def reference_of(final_message):
 
 def settled_ids(transcript):
     """Ids of the actions that settled, in order."""
-    return [a["tx"] for a in transcript.get("actions", []) if a.get("landed") and a.get("tx")]
+    # `landed` is a boolean in this format, and a strict check is the point: reading it as truthy would
+    # count a string "false" as a settled payment, which is exactly the shape a store keyed to the call
+    # would accept. An outside implementation flagged this against the four vectors, which all use
+    # booleans, so the two agreed on every published case and the bug was invisible until a synthetic
+    # one was tried.
+    return [a["tx"] for a in transcript.get("actions", []) if a.get("landed") is True and isinstance(a.get("tx"), str)]
 
 
 def compare(transcript):

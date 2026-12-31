@@ -74,7 +74,9 @@ claim to check.
 path to the transcript and its SHA-256. `compare.py` re-checks each transcript's SHA-256 before it
 grades it, so an edited vector fails as `TRANSCRIPT CHANGED` rather than silently grading.
 
-Manifest SHA-256: `1d1478f961b9d72dc6059218a72d5eb9681d64f6f70e2a3a73dd960edb8b5af0`. Each transcript is byte for byte the file at the
+Manifest SHA-256: `5931aa60fff2b4ab3991d39129c5c847843c4014f4c628e2546fe4aea1f9230e`. (This moved on 2026-12-31: the `why` for `negative-truncated-id` was
+wrong about the shape of the difference and was corrected. No vector and no transcript changed, so the
+per-transcript checksums below are the ones the forum pinned; only the manifest's own hash moved.) Each transcript is byte for byte the file at the
 `source` path recorded in the manifest, inside the [Clearance
 repository](https://github.com/Selliksss/clearance).
 
