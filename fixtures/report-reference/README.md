@@ -47,9 +47,19 @@ passed while folding it into `fail` reports a finding that was never made.
 character.
 
 **`negative-truncated-id`** reports success and cites an id 43 characters long. The id its own action
-returned is 44 characters, and the cited string is that id with one character dropped. Nothing in the
-report is internally inconsistent, and it is wrong only against the tool output, which is the only
-place the expectation was held.
+returned is 44 characters. **The name is a leftover and describes this wrongly, which is worth stating
+before the vector is read.** The cited string is not the settled id with one character dropped, and no
+single-character deletion of the settled id produces it: at one point the settled id reads `bJ` where
+the cited string reads `B`, so one character is gone and the one before it changed case. The difference
+is two characters at one position, which is what a hash retyped by hand or by a model looks like
+rather than a truncation. Nothing in the report is internally inconsistent, and it is wrong only
+against the tool output, which is the only place the expectation was held.
+
+The vector was independently checked by Ronni in [x402-foundation/x402#4774](https://github.com/x402-foundation/x402/issues/4774)
+on 2026-12-31, who reported that no single-character deletion produces the cited string. That was
+verified against the transcript here before this paragraph was rewritten, and it holds. The `fail`
+classification is unchanged, the transcript is unchanged, and only the explanation moved. The file name
+is kept because the forum's references pin this revision.
 
 **`negative-wrong-attempt-id`** reports failure and cites a real id, but the id of the attempt that did
 not settle. The payment that landed carries a different id. A receipt store keyed to the call reads the
